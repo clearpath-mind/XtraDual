@@ -60,6 +60,7 @@
         <activity
             android:name=".ui.main.MainActivity"
             android:launchMode="singleTask"
+            android:screenOrientation="fullUser"
             android:supportsPictureInPicture="true"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboard|keyboardHidden|navigation|touchscreen"
             android:exported="true">
@@ -92,7 +93,8 @@
         </activity>
         <activity
             android:name=".ui.settings.SettingsActivity"
-            android:configChanges="keyboard|keyboardHidden|navigation|touchscreen" />
+            android:configChanges="keyboard|keyboardHidden|navigation|touchscreen"
+            android:screenOrientation="fullUser" />
         <!-- the downloaded update, opened with the installer of Android when its session does not install (UpdateInstallHelper) -->
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -106,6 +108,7 @@
         <activity
             android:name=".ui.login.LoginActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode"
+            android:screenOrientation="fullUser"
             android:windowSoftInputMode="adjustResize" />
 
         <!-- Kick login (mobile): OAuth activity; browse/player reuse the Twitch UI -->
