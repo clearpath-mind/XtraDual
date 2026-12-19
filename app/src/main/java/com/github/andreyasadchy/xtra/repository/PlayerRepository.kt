@@ -2397,20 +2397,14 @@ class PlayerRepository(
             else -> gqlHeaders
         }
 
-        // autoplay first: with it last, the ads played while embed and popout were tried
+        // autoplay first: keeps default order detection intact while Classic Swap applies the Dec 2026 shortlist
         val DEFAULT_VIDEO_SWAP = listOf(
             "android" to "autoplay",
-            "web" to "frontpage",
             "web" to "site",
             "ios" to "site",
-            "ps5" to "site",
-            "web" to "channel_home_live",
-            "web" to "dashboard",
-            "web" to "mobile_web",
-            "web" to "picture-by-picture",
-            "web" to "embed",
-            "web" to "thunderdome",
-            "web" to "popout",
+            "android" to "site",
+            "android" to "mobile_feed",
+            "web" to "frontpage",
         )
     }
 }

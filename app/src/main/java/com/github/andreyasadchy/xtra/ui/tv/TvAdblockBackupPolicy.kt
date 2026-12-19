@@ -138,48 +138,77 @@ object TvAdblockBackupPolicy {
     )
 
     /**
-     * Default Classic Swap direct candidates: full Source-quality profiles first (`ps4/site`, `android/site`,
-     * `android/mobile_feed`, `web/frontpage`, `web/site`, `ios/site`, `ps5/site`), followed by `android/autoplay`
-     * (mobile then TV), `android/picture-by-picture`, and the remaining web fallback player types.
-     *
-     * When the user is signed in (`includeSignedInFallback = true`), each profile in
-     * [CLASSIC_SWAP_SIGNED_IN_PAIRED_KEYS] alternates **signed-in -> anonymous** in place so both logged-in
-     * and signed-out clean tokens are discovered immediately in <1 s.
+     * Shortlisted Dec 2026 Classic Swap direct candidates (fast, diverse platforms, zero legacy dead weight):
+     * - `ps4/site` (preroll-only: skipped on midrolls via [CLASSIC_SWAP_PREROLL_ONLY_KEYS], since Twitch serves ads
+     *   consistently on PS4 midrolls)
+     * - `web/site` (Source — #1 in TTV-AB & VAFT)
+     * - `ios/site` (Source — distinct iOS platform, VAFT & AdGuard Extra)
+     * - `android/site` (Source — Android Mobile Client-ID)
+     * - `android/mobile_feed` (Source — Dec 2026 TTV-AB / VAFT discovery profile)
+     * - `web/frontpage` (Source — second distinct Web profile)
+     * - `android/autoplay` (low/mid-quality safety net when all Source profiles carry ads)
      */
     val CLASSIC_SWAP_DEFAULT_DIRECT_CANDIDATES: List<BackupCandidate> = listOf(
         BackupCandidate("ps4", "site"),
+        BackupCandidate("web", "site"),
+        BackupCandidate("ios", "site"),
         BackupCandidate("android", "site", clientIdOverride = TwitchApiHelper.ANDROID_MOBILE_CLIENT_ID),
         BackupCandidate("android", "mobile_feed", clientIdOverride = TwitchApiHelper.ANDROID_MOBILE_CLIENT_ID),
         BackupCandidate("web", "frontpage"),
-        BackupCandidate("web", "site"),
-        BackupCandidate("ios", "site"),
-        BackupCandidate("ps5", "site"),
         BackupCandidate("android", "autoplay", clientIdOverride = TwitchApiHelper.ANDROID_MOBILE_CLIENT_ID),
-        BackupCandidate("android", "autoplay", clientIdOverride = TwitchApiHelper.ANDROID_TV_CLIENT_ID),
-        BackupCandidate("android", "picture-by-picture", clientIdOverride = TwitchApiHelper.ANDROID_MOBILE_CLIENT_ID),
-        BackupCandidate("web", "channel_home_live"),
-        BackupCandidate("web", "dashboard"),
-        BackupCandidate("web", "mobile_web"),
-        BackupCandidate("web", "picture-by-picture"),
-        BackupCandidate("web", "embed"),
-        BackupCandidate("web", "popout"),
-        BackupCandidate("web", "thunderdome"),
+    )
+
+    /** Direct candidates tried only on opening prerolls (skipped automatically when `isMidroll = true`). */
+    internal val CLASSIC_SWAP_PREROLL_ONLY_KEYS: Set<String> = setOf(
+        BackupCandidate("ps4", "site").key,
     )
 
     /**
-     * Core direct profiles that alternate **signed-in -> anonymous** when the user has a Twitch account token
-     * enabled for streams (source-quality profiles first, then mobile `autoplay`).
+     * Connected non-Web Source profiles tried first on signed-in ad breaks (Purple-adblock Dec 2026 census:
+     * non-Web signed-in profiles beat midrolls ~96% of the time, whereas Web signed-in profiles score ~0%).
      */
-    internal val CLASSIC_SWAP_SIGNED_IN_PAIRED_KEYS: Set<String> = setOf(
-        BackupCandidate("ps4", "site").key,
-        BackupCandidate("android", "site", clientIdOverride = TwitchApiHelper.ANDROID_MOBILE_CLIENT_ID).key,
-        BackupCandidate("android", "mobile_feed", clientIdOverride = TwitchApiHelper.ANDROID_MOBILE_CLIENT_ID).key,
-        BackupCandidate("web", "frontpage").key,
-        BackupCandidate("web", "site").key,
-        BackupCandidate("ios", "site").key,
-        BackupCandidate("ps5", "site").key,
-        BackupCandidate("android", "autoplay", clientIdOverride = TwitchApiHelper.ANDROID_MOBILE_CLIENT_ID).key,
+    internal val CLASSIC_SWAP_SIGNED_IN_SOURCE_CANDIDATES: List<BackupCandidate> = listOf(
+        BackupCandidate("android", "site", clientIdOverride = TwitchApiHelper.ANDROID_MOBILE_CLIENT_ID, useAuthToken = true),
+        BackupCandidate("ios", "site", useAuthToken = true),
+        BackupCandidate("android", "mobile_feed", clientIdOverride = TwitchApiHelper.ANDROID_MOBILE_CLIENT_ID, useAuthToken = true),
     )
+
+    private val CLASSIC_SWAP_SIGNED_IN_AUTOPLAY_CANDIDATE = BackupCandidate(
+        "android",
+        "autoplay",
+        clientIdOverride = TwitchApiHelper.ANDROID_MOBILE_CLIENT_ID,
+        useAuthToken = true,
+    )
+
+    /**
+     * Legacy default swap pairs retired in 1.4.27: ignored when building the default adblock shortlist so upgrading
+     * installs whose SQLite DB still holds pre-1.4.27 seeded rows immediately benefit from the shorter list, while
+     * genuinely custom user-added entries and explicit custom orders remain respected.
+     */
+    private val RETIRED_DEFAULT_DIRECT_PAIRS: Set<Pair<String, String>> = setOf(
+        "ps5" to "site",
+        "android" to "picture-by-picture",
+        "web" to "channel_home_live",
+        "web" to "dashboard",
+        "web" to "mobile_web",
+        "web" to "picture-by-picture",
+        "web" to "embed",
+        "web" to "popout",
+        "web" to "thunderdome",
+    )
+
+    private fun normalizeSavedSwapCandidate(platform: String, playerType: String): BackupCandidate =
+        if (platform.equals("android", ignoreCase = true) &&
+            (playerType == "site" || playerType == "mobile_feed" || playerType == "autoplay")
+        ) {
+            BackupCandidate(
+                platform = "android",
+                playerType = playerType,
+                clientIdOverride = TwitchApiHelper.ANDROID_MOBILE_CLIENT_ID,
+            )
+        } else {
+            BackupCandidate(platform, playerType)
+        }
 
     private data class WinnerEntry(
         val key: String,
@@ -416,10 +445,15 @@ object TvAdblockBackupPolicy {
     /**
      * Builds the ordered Classic Swap candidate list:
      * 1. User-configured ads-only proxies ([userAdsOnlyProxies]) first, unchanged.
-     * 2. Source-quality direct profiles first (`ps4/site`, `android/site`, `web/frontpage`, `web/site`, `ios/site`,
-     *    `ps5/site`), then `android/autoplay` and remaining web fallbacks. When [includeSignedInFallback] is true
-     *    (user signed in with stream tokens enabled), each core profile in [CLASSIC_SWAP_SIGNED_IN_PAIRED_KEYS]
-     *    alternates **signed-in -> anonymous** right in place.
+     * 2. Shortlisted direct profiles (~6–11 total, down from 25) so last-resort proxies are reached ~3× faster:
+     *    - `ps4/site` is tried on opening prerolls (`isMidroll = false`) and skipped automatically on midrolls.
+     *    - When [includeSignedInFallback] is true (user signed in with stream tokens enabled), connected non-Web
+     *      Source profiles (`android/site`, `ios/site`, `android/mobile_feed`) run first (highest midroll success),
+     *      followed by anonymous Source diversity (`web/site`, `ios/site`, `android/site`, `android/mobile_feed`,
+     *      `web/frontpage`), then `android/autoplay` (connected then anonymous). Connected Web profiles are never
+     *      probed because they inherit the account's midroll break.
+     *    - When signed out, probes the concise anonymous shortlist (`web/site`, `ios/site`, `android/site`,
+     *      `android/mobile_feed`, `web/frontpage`, `android/autoplay`, plus `ps4/site` on prerolls).
      * 3. Reachable built-in last-resort HLS proxies strictly at the end (only touched if every direct candidate fails
      *    or carries ads).
      * 4. Applies session winner memory ([applyWinnerPriority]) without ever banning any direct player.
@@ -432,14 +466,16 @@ object TvAdblockBackupPolicy {
         winnerKey: String? = null,
         winnerIsProxy: Boolean = false,
         includeSignedInFallback: Boolean = false,
+        isMidroll: Boolean = false,
     ): List<BackupCandidate> {
         val enabledSaved = savedSwaps
             .filter { it.enabled && !it.platform.isNullOrBlank() && !it.playerType.isNullOrBlank() }
             .sortedBy { it.position }
 
-        val direct = ArrayList<BackupCandidate>(24)
-        val seenKeys = HashSet<String>(32)
+        val direct = ArrayList<BackupCandidate>(16)
+        val seenKeys = HashSet<String>(24)
         fun addUnique(c: BackupCandidate) {
+            if (isMidroll && c.key in CLASSIC_SWAP_PREROLL_ONLY_KEYS) return
             if (seenKeys.add(c.key)) direct.add(c)
         }
 
@@ -448,23 +484,19 @@ object TvAdblockBackupPolicy {
 
         if (adblockEnabled && isDefaultOrder) {
             CLASSIC_SWAP_DEFAULT_DIRECT_CANDIDATES.forEach(::addUnique)
-            // Preserve any extra custom player types the user manually added
+            // Preserve genuinely custom user-added types while ignoring legacy retired default rows from older DBs
             for (swap in enabledSaved) {
                 val plat = swap.platform!!
                 val pType = swap.playerType!!
                 if (plat == "android" && pType == "autoplay") continue
-                addUnique(BackupCandidate(plat, pType))
+                if ((plat.lowercase() to pType.lowercase()) in RETIRED_DEFAULT_DIRECT_PAIRS) continue
+                addUnique(normalizeSavedSwapCandidate(plat, pType))
             }
         } else {
             for (swap in enabledSaved) {
                 val plat = swap.platform!!
                 val pType = swap.playerType!!
-                if (plat == "android" && pType == "autoplay") {
-                    addUnique(BackupCandidate("android", "autoplay", clientIdOverride = TwitchApiHelper.ANDROID_MOBILE_CLIENT_ID))
-                    addUnique(BackupCandidate("android", "autoplay", clientIdOverride = TwitchApiHelper.ANDROID_TV_CLIENT_ID))
-                } else {
-                    addUnique(BackupCandidate(plat, pType))
-                }
+                addUnique(normalizeSavedSwapCandidate(plat, pType))
             }
             if (adblockEnabled) {
                 CLASSIC_SWAP_DEFAULT_DIRECT_CANDIDATES.forEach(::addUnique)
@@ -472,12 +504,32 @@ object TvAdblockBackupPolicy {
         }
 
         val directExpanded = if (adblockEnabled && includeSignedInFallback) {
-            val out = ArrayList<BackupCandidate>(direct.size + CLASSIC_SWAP_SIGNED_IN_PAIRED_KEYS.size)
-            for (cand in direct) {
-                if (!cand.isProxy && !cand.useAuthToken && cand.key in CLASSIC_SWAP_SIGNED_IN_PAIRED_KEYS) {
-                    out.add(cand.copy(useAuthToken = true))
-                }
-                out.add(cand)
+            val out = ArrayList<BackupCandidate>(direct.size + CLASSIC_SWAP_SIGNED_IN_SOURCE_CANDIDATES.size + 1)
+            val expandedKeys = HashSet<String>(24)
+            fun addExpanded(c: BackupCandidate) {
+                if (expandedKeys.add(c.key)) out.add(c)
+            }
+
+            if (isDefaultOrder) {
+                // Preroll-only head (ps4/site) first when not in a midroll
+                direct.filter { it.key in CLASSIC_SWAP_PREROLL_ONLY_KEYS }.forEach(::addExpanded)
+                // Connected non-Web Source winners next (android/site, ios/site, android/mobile_feed)
+                CLASSIC_SWAP_SIGNED_IN_SOURCE_CANDIDATES.forEach(::addExpanded)
+                // Anonymous Source profiles (web/site, ios/site, android/site, android/mobile_feed, web/frontpage + custom)
+                val autoplayKey = CLASSIC_SWAP_SIGNED_IN_AUTOPLAY_CANDIDATE.copy(useAuthToken = false).key
+                direct.filter { it.key !in CLASSIC_SWAP_PREROLL_ONLY_KEYS && it.key != autoplayKey }.forEach(::addExpanded)
+                // Low/mid-quality safety net (connected then anonymous) right before last-resort proxies
+                addExpanded(CLASSIC_SWAP_SIGNED_IN_AUTOPLAY_CANDIDATE)
+                direct.filter { it.key == autoplayKey }.forEach(::addExpanded)
+            } else {
+                // Respect custom user ordering first, then append signed-in non-Web winners behind custom entries
+                val customKeys = enabledSaved.map { normalizeSavedSwapCandidate(it.platform!!, it.playerType!!).key }.toSet()
+                direct.filter { it.key in customKeys }.forEach(::addExpanded)
+                CLASSIC_SWAP_SIGNED_IN_SOURCE_CANDIDATES.forEach(::addExpanded)
+                val autoplayKey = CLASSIC_SWAP_SIGNED_IN_AUTOPLAY_CANDIDATE.copy(useAuthToken = false).key
+                direct.filter { it.key !in customKeys && it.key != autoplayKey }.forEach(::addExpanded)
+                addExpanded(CLASSIC_SWAP_SIGNED_IN_AUTOPLAY_CANDIDATE)
+                direct.filter { it.key == autoplayKey }.forEach(::addExpanded)
             }
             out
         } else {
