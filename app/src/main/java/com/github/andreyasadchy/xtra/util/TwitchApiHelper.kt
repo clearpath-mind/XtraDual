@@ -296,6 +296,54 @@ object TwitchApiHelper {
         return mapOf(C.HEADER_CLIENT_ID to clientId)
     }
 
+    internal fun resolveSignedInBackupGQLHeaders(
+        platform: String?,
+        webClientId: String?,
+        webToken: String?,
+        androidClientId: String?,
+        androidToken: String?,
+    ): Map<String, String>? {
+        val cleanWebClient = webClientId?.takeIf { it.isNotBlank() } ?: WEB_CLIENT_ID
+        val cleanWebToken = webToken?.takeIf { it.isNotBlank() }
+        val cleanAndroidClient = androidClientId?.takeIf { it.isNotBlank() } ?: ANDROID_MOBILE_CLIENT_ID
+        val cleanAndroidToken = androidToken?.takeIf { it.isNotBlank() }
+        val (clientId, token) = if (usesWebClientIdForPlatform(platform)) {
+            when {
+                cleanWebToken != null -> cleanWebClient to cleanWebToken
+                cleanAndroidToken != null -> cleanAndroidClient to cleanAndroidToken
+                else -> return null
+            }
+        } else {
+            when {
+                cleanAndroidToken != null -> cleanAndroidClient to cleanAndroidToken
+                cleanWebToken != null -> cleanWebClient to cleanWebToken
+                else -> return null
+            }
+        }
+        return mapOf(
+            C.HEADER_CLIENT_ID to clientId,
+            C.HEADER_TOKEN to addTokenPrefixGQL(token),
+        )
+    }
+
+    /**
+     * Signed-in GQL headers for Classic Swap backup streams: always pairs each available account token with its
+     * matching Client-ID, falling back to the Web token when only Web login is present (or Android/TV token when
+     * only TV login is present), without ever sending `X-Device-Id` or `Client-Integrity`.
+     */
+    fun getSignedInBackupGQLHeaders(context: Context, platform: String?): Map<String, String>? {
+        if (!context.prefs().getBoolean(C.TOKEN_INCLUDE_TOKEN_STREAM, true)) return null
+        val prefs = context.prefs()
+        val tokenPrefs = context.tokenPrefs()
+        return resolveSignedInBackupGQLHeaders(
+            platform = platform,
+            webClientId = prefs.getString(C.GQL_CLIENT_ID_WEB, WEB_CLIENT_ID),
+            webToken = tokenPrefs.getString(C.GQL_TOKEN_WEB, null),
+            androidClientId = prefs.getString(C.GQL_CLIENT_ID2, ANDROID_MOBILE_CLIENT_ID),
+            androidToken = tokenPrefs.getString(C.GQL_TOKEN2, null),
+        )
+    }
+
     /** True when the user is logged in to Twitch: "Recommended for you" is only offered then (the same order as the viewers otherwise). */
     fun isLoggedIn(context: Context): Boolean {
         return !getGQLHeaders(context, true)[C.HEADER_TOKEN].isNullOrBlank() ||

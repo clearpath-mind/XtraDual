@@ -26,7 +26,7 @@ class Release1424AdblockTest {
     }
 
     @Test
-    fun androidMobileFeedProfile_isInSourceTier_alternatesAuthAndAnon_andFormatsBadges() {
+    fun androidMobileFeedProfile_isInSourceTier_triesAuthBeforeAnon_andFormatsBadges() {
         val signedIn = TvAdblockBackupPolicy.buildClassicSwapCandidates(
             savedSwaps = emptyList(),
             adblockEnabled = true,
@@ -43,7 +43,7 @@ class Release1424AdblockTest {
         assertTrue(mobileFeedAnon != null)
         assertEquals(TwitchApiHelper.ANDROID_MOBILE_CLIENT_ID, mobileFeedAuth!!.clientIdOverride)
         assertEquals(TwitchApiHelper.ANDROID_MOBILE_CLIENT_ID, mobileFeedAnon!!.clientIdOverride)
-        assertEquals(signedIn.indexOf(mobileFeedAuth) + 1, signedIn.indexOf(mobileFeedAnon))
+        assertTrue(signedIn.indexOf(mobileFeedAuth) < signedIn.indexOf(mobileFeedAnon))
         assertEquals("mobile_feed · 1080p", mobileFeedAnon.badgeLabel(1080))
         assertEquals("mobile_feed…", mobileFeedAnon.probingBadgeLabel())
         assertEquals("android/mobile_feed[kd1unb]", mobileFeedAnon.logLabel)

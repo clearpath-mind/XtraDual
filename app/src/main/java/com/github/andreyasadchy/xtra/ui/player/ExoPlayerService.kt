@@ -3268,6 +3268,7 @@ class ExoPlayerService : BasePlaybackService() {
             winnerKey = winner?.first,
             winnerIsProxy = winner?.second == true,
             includeSignedInFallback = includeSignedInFallback,
+            isMidroll = adRollType == "midroll",
         ).filterNot { it.key in failedCandidatesThisBreak }
     }
 
@@ -3313,11 +3314,8 @@ class ExoPlayerService : BasePlaybackService() {
                             return@probeCandidates null
                         }
                         val authHeaders = if (!cand.isProxy && cand.useAuthToken) {
-                            val h = getStreamTokenHeaders(this@ExoPlayerService, cand.platform, includeAccountToken = true)
-                            if (h[C.HEADER_TOKEN].isNullOrBlank()) {
-                                return@probeCandidates null
-                            }
-                            h
+                            TwitchApiHelper.getSignedInBackupGQLHeaders(this@ExoPlayerService, cand.platform)
+                                ?: return@probeCandidates null
                         } else null
 
                         probingBackupCandidate = cand

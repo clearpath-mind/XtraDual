@@ -31,7 +31,7 @@ class Release1423AdblockTest {
     // -------------------------------------------------------------------------
 
     @Test
-    fun classicSwapAlternatesSignedInAndAnonymousSourceProfilesFirst_andKeepsProxiesLast() {
+    fun classicSwapPrioritizesConnectedNonWebAndAnonShortlist_andKeepsProxiesLast() {
         assertTrue(TwitchApiHelper.usesWebClientIdForPlatform("ps4"))
         assertFalse(TwitchApiHelper.usesWebClientIdForPlatform("android"))
 
@@ -47,44 +47,45 @@ class Release1423AdblockTest {
             adblockEnabled = true,
             lastResortProxies = proxies,
             includeSignedInFallback = false,
+            isMidroll = false,
         )
         assertTrue(loggedOut.none { it.useAuthToken })
         assertEquals("ps4/site", "${loggedOut[0].platform}/${loggedOut[0].playerType}")
-        assertEquals("android/site", "${loggedOut[1].platform}/${loggedOut[1].playerType}")
-        assertEquals("android/mobile_feed", "${loggedOut[2].platform}/${loggedOut[2].playerType}")
-        assertEquals("web/frontpage", "${loggedOut[3].platform}/${loggedOut[3].playerType}")
-        assertTrue(loggedOut.any { it.platform == "android" && it.playerType == "picture-by-picture" })
+        assertEquals("web/site", "${loggedOut[1].platform}/${loggedOut[1].playerType}")
+        assertEquals("ios/site", "${loggedOut[2].platform}/${loggedOut[2].playerType}")
+        assertEquals("android/site", "${loggedOut[3].platform}/${loggedOut[3].playerType}")
+        assertEquals("android/mobile_feed", "${loggedOut[4].platform}/${loggedOut[4].playerType}")
+        assertEquals("web/frontpage", "${loggedOut[5].platform}/${loggedOut[5].playerType}")
+        assertEquals("android/autoplay", "${loggedOut[6].platform}/${loggedOut[6].playerType}")
 
         val signedIn = TvAdblockBackupPolicy.buildClassicSwapCandidates(
             savedSwaps = emptyList(),
             adblockEnabled = true,
             lastResortProxies = proxies,
             includeSignedInFallback = true,
+            isMidroll = false,
         )
-        // Top profiles must alternate connected -> anonymous in place (source quality first, then autoplay)
-        val expectedPairs = listOf(
-            "ps4/site",
-            "android/site",
-            "android/mobile_feed",
-            "web/frontpage",
-            "web/site",
-            "ios/site",
-            "ps5/site",
-            "android/autoplay",
-        )
-        expectedPairs.forEachIndexed { i, expected ->
-            val authCand = signedIn[i * 2]
-            val anonCand = signedIn[i * 2 + 1]
-            assertEquals(expected, "${authCand.platform}/${authCand.playerType}")
-            assertTrue("Expected auth candidate at index ${i * 2}", authCand.useAuthToken)
-            assertEquals(expected, "${anonCand.platform}/${anonCand.playerType}")
-            assertFalse("Expected anon candidate at index ${i * 2 + 1}", anonCand.useAuthToken)
-            assertTrue(authCand.key != anonCand.key)
-        }
-
-        // Every direct candidate (auth + anon) must appear strictly before the first last-resort proxy
         val firstProxyIdx = signedIn.indexOfFirst { it.isProxy }
-        assertTrue(firstProxyIdx >= expectedPairs.size * 2)
+        assertEquals(11, firstProxyIdx)
+        val directSummary = signedIn.subList(0, firstProxyIdx).map {
+            "${it.platform}/${it.playerType}:${if (it.useAuthToken) "auth" else "anon"}"
+        }
+        assertEquals(
+            listOf(
+                "ps4/site:anon",
+                "android/site:auth",
+                "ios/site:auth",
+                "android/mobile_feed:auth",
+                "web/site:anon",
+                "ios/site:anon",
+                "android/site:anon",
+                "android/mobile_feed:anon",
+                "web/frontpage:anon",
+                "android/autoplay:auth",
+                "android/autoplay:anon",
+            ),
+            directSummary,
+        )
         assertTrue(signedIn.subList(0, firstProxyIdx).none { it.isProxy })
         assertTrue(signedIn.subList(firstProxyIdx, signedIn.size).all { it.isProxy && !it.isUserConfiguredProxy })
     }

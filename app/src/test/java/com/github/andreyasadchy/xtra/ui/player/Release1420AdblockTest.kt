@@ -98,60 +98,31 @@ class Release1420AdblockTest {
     // -------------------------------------------------------------------------
 
     @Test
-    fun classicSwapDefaultOrder_putsMobileAutoplayFirst_thenVaft2026_andTvAutoplaySecond() {
+    fun classicSwapDefaultOrder_putsDec2026ShortlistInOrder_andEndsWithMobileAutoplay() {
         val candidates = TvAdblockBackupPolicy.buildClassicSwapCandidates(
             savedSwaps = emptyList(),
             adblockEnabled = true,
         )
 
-        assertEquals("ps4", candidates[0].platform)
-        assertEquals("site", candidates[0].playerType)
-
-        assertEquals("android", candidates[1].platform)
-        assertEquals("site", candidates[1].playerType)
-        assertEquals(TwitchApiHelper.ANDROID_MOBILE_CLIENT_ID, candidates[1].clientIdOverride)
-
-        assertEquals("android", candidates[2].platform)
-        assertEquals("mobile_feed", candidates[2].playerType)
-        assertEquals(TwitchApiHelper.ANDROID_MOBILE_CLIENT_ID, candidates[2].clientIdOverride)
-
-        assertEquals("web", candidates[3].platform)
-        assertEquals("frontpage", candidates[3].playerType)
-
-        assertEquals("web", candidates[4].platform)
-        assertEquals("site", candidates[4].playerType)
-
-        assertEquals("ios", candidates[5].platform)
-        assertEquals("site", candidates[5].playerType)
-
-        assertEquals("ps5", candidates[6].platform)
-        assertEquals("site", candidates[6].playerType)
-
-        val mobileIdx = candidates.indexOfFirst {
-            it.platform == "android" && it.playerType == "autoplay" && it.clientIdOverride == TwitchApiHelper.ANDROID_MOBILE_CLIENT_ID
-        }
-        val tvIdx = candidates.indexOfFirst {
-            it.platform == "android" && it.playerType == "autoplay" && it.clientIdOverride == TwitchApiHelper.ANDROID_TV_CLIENT_ID
-        }
-        assertEquals(7, mobileIdx)
-        assertTrue(tvIdx > mobileIdx)
-
-        val labels = candidates.map { "${it.platform}/${it.playerType}" }
-        assertTrue("ps4/site" in labels)
-        assertTrue("android/site" in labels)
-        assertTrue("android/mobile_feed" in labels)
-        assertTrue("android/picture-by-picture" in labels)
-        assertTrue("ios/site" in labels)
-        assertTrue("ps5/site" in labels)
-        assertTrue("web/channel_home_live" in labels)
-        assertTrue("web/dashboard" in labels)
-        assertTrue("web/mobile_web" in labels)
-        assertTrue("web/embed" in labels)
-        assertTrue("web/popout" in labels)
+        assertEquals(
+            listOf(
+                "ps4/site",
+                "web/site",
+                "ios/site",
+                "android/site",
+                "android/mobile_feed",
+                "web/frontpage",
+                "android/autoplay",
+            ),
+            candidates.map { "${it.platform}/${it.playerType}" },
+        )
+        assertEquals(TwitchApiHelper.ANDROID_MOBILE_CLIENT_ID, candidates[3].clientIdOverride)
+        assertEquals(TwitchApiHelper.ANDROID_MOBILE_CLIENT_ID, candidates[4].clientIdOverride)
+        assertEquals(TwitchApiHelper.ANDROID_MOBILE_CLIENT_ID, candidates[6].clientIdOverride)
     }
 
     @Test
-    fun classicSwapCustomUserOrder_preservesUserPriorityAndExpandsDualAndroidAutoplay() {
+    fun classicSwapCustomUserOrder_preservesUserPriority_andAppendsShortlistBehind() {
         val customSaved = listOf(
             VideoSwap("web", "embed", 0, enabled = true),
             VideoSwap("android", "autoplay", 1, enabled = true),
@@ -163,12 +134,12 @@ class Release1420AdblockTest {
         )
 
         assertEquals("web/embed", "${candidates[0].platform}/${candidates[0].playerType}")
+        assertEquals("android/autoplay", "${candidates[1].platform}/${candidates[1].playerType}")
         assertEquals(TwitchApiHelper.ANDROID_MOBILE_CLIENT_ID, candidates[1].clientIdOverride)
-        assertEquals(TwitchApiHelper.ANDROID_TV_CLIENT_ID, candidates[2].clientIdOverride)
-        assertEquals("web/custom_type", "${candidates[3].platform}/${candidates[3].playerType}")
-        // Remaining VAFT defaults are still available behind user items
+        assertEquals("web/custom_type", "${candidates[2].platform}/${candidates[2].playerType}")
+        // Remaining shortlist defaults stay available behind user items
         assertTrue(candidates.any { it.platform == "ios" && it.playerType == "site" })
-        assertTrue(candidates.any { it.platform == "ps5" && it.playerType == "site" })
+        assertTrue(candidates.any { it.platform == "android" && it.playerType == "mobile_feed" })
     }
 
     @Test
@@ -254,7 +225,7 @@ class Release1420AdblockTest {
         // Every remaining direct player is STILL present (zero bans)
         assertTrue(ordered.any { it.platform == "web" && it.playerType == "frontpage" })
         assertTrue(ordered.any { it.platform == "ios" && it.playerType == "site" })
-        assertTrue(ordered.any { it.platform == "ps5" && it.playerType == "site" })
+        assertTrue(ordered.any { it.platform == "android" && it.playerType == "site" })
     }
 
     @Test
