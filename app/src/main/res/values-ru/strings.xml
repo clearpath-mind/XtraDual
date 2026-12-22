@@ -1645,4 +1645,10 @@
     <string name="player_hold_speed_2x">Удержание для скорости 2×</string>
     <string name="player_hold_speed_2x_summary">Нажмите и удерживайте видео для воспроизведения на скорости 2× в VOD и при просмотре с задержкой</string>
     <string name="sort_most_watched">Чаще всего смотрю</string>
+    <string name="player_doubletap_seek">Двойное нажатие по бокам для перемотки</string>
+    <string name="player_doubletap_seek_summary">Дважды нажмите слева или справа от видео для перемотки (если выключено, двойное нажатие в любом месте скрывает/показывает чат)</string>
+    <string name="player_seek_buttons">Показывать кнопки перемотки (-30 / -10 / +10)</string>
+    <string name="player_seek_buttons_summary">Показывать боковые кнопки перемотки при отображении элементов управления</string>
+    <string name="player_swipe_gestures">Жесты яркости и громкости</string>
+    <string name="player_swipe_gestures_summary">Проведите вверх/вниз слева для яркости и справа для громкости (в центре вниз — свернуть плеер)</string>
 </resources>

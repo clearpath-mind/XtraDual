@@ -1645,4 +1645,10 @@
     <string name="player_hold_speed_2x">اضغط مطولاً لسرعة 2×</string>
     <string name="player_hold_speed_2x_summary">اضغط مطولاً على الفيديو للتشغيل بسرعة 2× في الفيديوهات والبث المؤخر</string>
     <string name="sort_most_watched">الأكثر مشاهدة من قبلي</string>
+    <string name="player_doubletap_seek">النقر المزدوج على الجانبين للتقديم/التأخير</string>
+    <string name="player_doubletap_seek_summary">انقر مرتين على يمين أو يسار الفيديو للتقديم أو التأخير (عند الإيقاف، النقر المزدوج في أي مكان يبدّل الدردشة)</string>
+    <string name="player_seek_buttons">إظهار أزرار التخطي (-30 / -10 / +10)</string>
+    <string name="player_seek_buttons_summary">إظهار تسميات التأخير والتقديم الجانبية عند ظهور عناصر التحكم</string>
+    <string name="player_swipe_gestures">إيماءات السحب للسطوع ومستوى الصوت</string>
+    <string name="player_swipe_gestures_summary">اسحب لأعلى أو لأسفل على اليسار للسطوع وعلى اليمين للصوت (اسحب لأسفل في المنتصف للتصغير)</string>
 </resources>

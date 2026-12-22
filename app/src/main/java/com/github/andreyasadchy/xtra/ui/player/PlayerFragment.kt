@@ -114,6 +114,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
@@ -372,6 +373,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
 
     private fun isDoubleTapSeekSupported(zone: Int): Boolean {
         val serviceType = playbackService?.type ?: return false
+        val prefEnabled = context?.prefs()?.getBoolean(C.PLAYER_DOUBLE_TAP_SEEK, false) == true
         return canDoubleTapSeek(
             isTv = isTv,
             isMaximized = isMaximized,
@@ -381,7 +383,122 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
             hasLiveTimeline = isTvLiveTimeline(),
             isRewoundBehindLive = isRewoundBehindLiveOnStream(),
             zone = zone,
+            prefEnabled = prefEnabled,
         )
+    }
+
+    private fun isMobileSeekButtonsEnabled(): Boolean =
+        !isTv && (context?.prefs()?.getBoolean(C.PLAYER_SEEK_BUTTONS, true) ?: true)
+
+    private fun syncMobileSeekButtonsVisibility() {
+        if (isTv) return
+        val b = _binding ?: return
+        val serviceType = playbackService?.type ?: return
+        if (serviceType == BasePlaybackService.STREAM) {
+            syncMobileLiveRewindButton()
+            return
+        }
+        val controls = b.playerControls
+        val show = isMobileSeekButtonsEnabled() && !isCasting
+        val configuredRewindSec = context?.prefs()?.getString(C.PLAYER_REWIND, "10")?.toLongOrNull()?.coerceIn(1L, 3600L) ?: 10L
+        val configuredForwardSec = context?.prefs()?.getString(C.PLAYER_FORWARD, "10")?.toLongOrNull()?.coerceIn(1L, 3600L) ?: 10L
+        controls.rewind.text = formatSideSeekLabel(configuredRewindSec, isForward = false)
+        controls.fastForward.text = formatSideSeekLabel(configuredForwardSec, isForward = true)
+        controls.rewind.visibility = if (show) View.VISIBLE else View.GONE
+        controls.fastForward.visibility = if (show) View.VISIBLE else View.GONE
+    }
+
+    private fun isSwipeGesturesEnabled(): Boolean =
+        !isTv && (context?.prefs()?.getBoolean(C.PLAYER_SWIPE_GESTURES, false) == true)
+
+    private var swipeGestureCandidateZone = 0
+    private var activeSwipeGesture = 0
+    private var wasSwipeGesture = false
+    private var swipeDownX = 0f
+    private var swipeDownY = 0f
+    private var swipeStartBrightness = 0.5f
+    private var swipeBrightnessOverride: Float? = null
+    private var swipeStartVolumeFraction = 0.5f
+    private var swipeMaxVolume = 15
+    private val hideSwipePillRunnable = Runnable {
+        val pill = _binding?.swipeGesturePill ?: return@Runnable
+        pill.animate().cancel()
+        pill.animate()
+            .alpha(0f)
+            .setDuration(180L)
+            .withEndAction {
+                if (_binding != null && activeSwipeGesture == 0) {
+                    pill.visibility = View.GONE
+                    pill.alpha = 1f
+                }
+            }
+            .start()
+    }
+
+    private fun readCurrentPlayerBrightness(): Float {
+        swipeBrightnessOverride?.let { return it.coerceIn(0.01f, 1f) }
+        val windowVal = activity?.window?.attributes?.screenBrightness
+        if (windowVal != null && windowVal in 0f..1f) {
+            return windowVal.coerceIn(0.01f, 1f)
+        }
+        val sysVal = runCatching {
+            val cr = context?.contentResolver ?: return@runCatching 128
+            android.provider.Settings.System.getInt(cr, android.provider.Settings.System.SCREEN_BRIGHTNESS, 128)
+        }.getOrDefault(128)
+        return (sysVal / 255f).coerceIn(0.01f, 1f)
+    }
+
+    private fun applyPlayerBrightness(value: Float) {
+        val clamped = value.coerceIn(0.01f, 1f)
+        swipeBrightnessOverride = clamped
+        val window = activity?.window ?: return
+        val attrs = window.attributes
+        attrs.screenBrightness = clamped
+        window.attributes = attrs
+    }
+
+    private fun restorePlayerBrightness() {
+        if (swipeBrightnessOverride == null) return
+        swipeBrightnessOverride = null
+        val window = activity?.window ?: return
+        val attrs = window.attributes
+        attrs.screenBrightness = android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        window.attributes = attrs
+    }
+
+    private fun showSwipeGesturePill(isBrightness: Boolean, percent: Int) {
+        val b = _binding ?: return
+        val clampedPct = percent.coerceIn(0, 100)
+        b.swipeGesturePill.removeCallbacks(hideSwipePillRunnable)
+        b.swipeGesturePill.animate().cancel()
+        b.swipeGestureIcon.setImageResource(
+            when {
+                isBrightness -> R.drawable.mobile_ic_brightness
+                clampedPct == 0 -> R.drawable.mobile_ic_volume_off
+                else -> R.drawable.tv_ic_volume
+            }
+        )
+        b.swipeGestureBar.progress = clampedPct
+        b.swipeGestureText.text = "$clampedPct%"
+        b.swipeGesturePill.alpha = 1f
+        b.swipeGesturePill.visibility = View.VISIBLE
+    }
+
+    private fun scheduleHideSwipeGesturePill() {
+        val pill = _binding?.swipeGesturePill ?: return
+        pill.removeCallbacks(hideSwipePillRunnable)
+        pill.postDelayed(hideSwipePillRunnable, SWIPE_PILL_HIDE_DELAY_MS)
+    }
+
+    private fun cancelSwipeGestureIndicator() {
+        activeSwipeGesture = 0
+        swipeGestureCandidateZone = 0
+        wasSwipeGesture = false
+        val pill = _binding?.swipeGesturePill ?: return
+        pill.removeCallbacks(hideSwipePillRunnable)
+        pill.animate().cancel()
+        pill.visibility = View.GONE
+        pill.alpha = 1f
     }
 
     private fun triggerMobileDoubleTapSeek(zone: Int): Boolean {
@@ -1083,9 +1200,11 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
             val touchSlopRange = -touchSlop.toFloat()..touchSlop.toFloat()
             val longPressTimeout = ViewConfiguration.getLongPressTimeout()
             val moveFreely = requireContext().prefs().getBoolean(C.PLAYER_MOVE_FREELY, false)
-            val doubleTap = requireContext().prefs().getBoolean(C.PLAYER_DOUBLE_TAP, true) && !requireContext().prefs().getBoolean(C.CHAT_DISABLE, false)
+            fun isChatDoubleTapEnabled(): Boolean =
+                (context?.prefs()?.getBoolean(C.PLAYER_DOUBLE_TAP, true) ?: true) &&
+                    !(context?.prefs()?.getBoolean(C.CHAT_DISABLE, false) ?: false)
             fun wantsDoubleTap(): Boolean =
-                (doubleTap && !isPortrait) ||
+                (isChatDoubleTapEnabled() && !isPortrait) ||
                     (isFreeZoomEnabled() && videoZoomTransform.isZoomed) ||
                     isDoubleTapSeekSupported(-1) ||
                     isDoubleTapSeekSupported(1)
@@ -1153,7 +1272,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                                 return true
                             }
                         }
-                        return if (doubleTap && !isPortrait && isMaximized) {
+                        return if (isChatDoubleTapEnabled() && !isPortrait && isMaximized) {
                             if (chatLayout.isVisible) {
                                 hideChat()
                             } else {
@@ -1274,6 +1393,18 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                         }
                         return
                     }
+                    if (activeSwipeGesture != 0 || wasSwipeGesture) {
+                        activeSwipeGesture = 0
+                        swipeGestureCandidateZone = 0
+                        wasSwipeGesture = false
+                        scheduleHideSwipeGesturePill()
+                        if (slidingLayout.translationY != 0f) {
+                            slidingLayout.translationY = 0f
+                            enableBackground()
+                        }
+                        return
+                    }
+                    swipeGestureCandidateZone = 0
                     if (playerControls.progressBar.isPressed) {
                         playerControls.root.dispatchTouchEvent(event)
                     } else {
@@ -1395,6 +1526,9 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                         MotionEvent.ACTION_DOWN -> {
                             wasPinchOrPanGesture = false
                             wasHold2xGesture = false
+                            wasSwipeGesture = false
+                            activeSwipeGesture = 0
+                            swipeGestureCandidateZone = 0
                             isPanningZoomedVideo = false
                             dragView.removeCallbacks(hold2xRunnable)
                             if (!isTv && !isPortrait && isChatInputFocused) {
@@ -1412,16 +1546,30 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                             zoomPanLastY = y
                             hold2xDownX = x
                             hold2xDownY = y
+                            swipeDownX = x
+                            swipeDownY = y
                             statusBarSwipe = !isPortrait && y <= 100
                             downAction(event)
+                            val insideControl = isTouchInsideInteractiveMobileControl(x, y)
+                            if (isSwipeGesturesEnabled() && isMaximized && !statusBarSwipe &&
+                                !playerControls.progressBar.isPressed &&
+                                !(freeZoomActive && videoZoomTransform.isZoomed) && !insideControl
+                            ) {
+                                swipeGestureCandidateZone = resolveSwipeGestureZone(x, playerLayout.width.toFloat())
+                            }
                             if (!isTv && isMaximized && !statusBarSwipe && !playerControls.progressBar.isPressed &&
-                                !isTouchInsideInteractiveMobileControl(x, y) && isHold2xEnabled()
+                                !insideControl && isHold2xEnabled()
                             ) {
                                 dragView.postDelayed(hold2xRunnable, HOLD_2X_DELAY_MS)
                             }
                         }
                         MotionEvent.ACTION_POINTER_DOWN -> {
                             cancelOrEndHoldFor2xSpeed(restoreSpeed = true)
+                            if (activeSwipeGesture != 0) {
+                                scheduleHideSwipeGesturePill()
+                            }
+                            activeSwipeGesture = 0
+                            swipeGestureCandidateZone = 0
                             if (freeZoomActive) {
                                 wasPinchOrPanGesture = true
                                 if (slidingLayout.translationY != 0f) {
@@ -1491,35 +1639,93 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                                     if (!isTv && activePointerId != -1) {
                                         val pi = event.findPointerIndex(activePointerId)
                                         if (pi != -1) {
+                                            val curX = event.getX(pi)
+                                            val curY = event.getY(pi)
                                             val dist = kotlin.math.hypot(
-                                                (event.getX(pi) - hold2xDownX).toDouble(),
-                                                (event.getY(pi) - hold2xDownY).toDouble(),
+                                                (curX - hold2xDownX).toDouble(),
+                                                (curY - hold2xDownY).toDouble(),
                                             )
                                             if (dist > touchSlop) {
                                                 dragView.removeCallbacks(hold2xRunnable)
                                             }
+                                            if (activeSwipeGesture != 0 || (swipeGestureCandidateZone != 0 && !statusBarSwipe && !playerControls.progressBar.isPressed)) {
+                                                val totalDx = curX - swipeDownX
+                                                val totalDy = curY - swipeDownY
+                                                if (activeSwipeGesture == 0) {
+                                                    if (shouldLockVerticalSwipeGesture(totalDx, totalDy, touchSlop.toFloat())) {
+                                                        activeSwipeGesture = swipeGestureCandidateZone
+                                                        wasSwipeGesture = true
+                                                        dragView.removeCallbacks(hold2xRunnable)
+                                                        if (slidingLayout.translationY != 0f) {
+                                                            slidingLayout.translationY = 0f
+                                                            enableBackground()
+                                                        }
+                                                        if (playerControls.root.isVisible) {
+                                                            val cancelEvent = MotionEvent.obtain(event).apply {
+                                                                action = MotionEvent.ACTION_CANCEL
+                                                            }
+                                                            playerControls.root.dispatchTouchEvent(cancelEvent)
+                                                            cancelEvent.recycle()
+                                                        }
+                                                        swipeDownY = curY
+                                                        if (activeSwipeGesture < 0) {
+                                                            swipeStartBrightness = readCurrentPlayerBrightness()
+                                                        } else {
+                                                            val am = context?.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
+                                                            val maxVol = am?.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)?.coerceAtLeast(1) ?: 15
+                                                            val curVol = am?.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)?.coerceIn(0, maxVol) ?: 0
+                                                            swipeMaxVolume = maxVol
+                                                            swipeStartVolumeFraction = curVol.toFloat() / maxVol.toFloat()
+                                                        }
+                                                    } else if (kotlin.math.abs(totalDx) > touchSlop && kotlin.math.abs(totalDx) > kotlin.math.abs(totalDy)) {
+                                                        swipeGestureCandidateZone = 0
+                                                    }
+                                                }
+                                                if (activeSwipeGesture != 0) {
+                                                    val spanPx = computeSwipeEffectiveSpanPx(
+                                                        playerHeightPx = playerLayout.height.toFloat(),
+                                                        density = resources.displayMetrics.density,
+                                                    )
+                                                    val deltaY = curY - swipeDownY
+                                                    if (activeSwipeGesture < 0) {
+                                                        val next = computeSwipeBrightness(swipeStartBrightness, deltaY, spanPx)
+                                                        applyPlayerBrightness(next)
+                                                        val pct = (next * 100f).roundToInt().coerceIn(1, 100)
+                                                        showSwipeGesturePill(isBrightness = true, percent = pct)
+                                                    } else {
+                                                        val am = context?.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
+                                                        val maxVol = swipeMaxVolume.coerceAtLeast(1)
+                                                        val step = computeSwipeVolumeStep(swipeStartVolumeFraction, deltaY, spanPx, maxVol)
+                                                        runCatching { am?.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, step, 0) }
+                                                        val pct = ((step.toFloat() / maxVol.toFloat()) * 100f).roundToInt().coerceIn(0, 100)
+                                                        showSwipeGesturePill(isBrightness = false, percent = pct)
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
-                                    playerControls.root.dispatchTouchEvent(event)
-                                    if (!playerControls.progressBar.isPressed && !statusBarSwipe && activePointerId != -1) {
-                                        val pointerIndex = event.findPointerIndex(activePointerId)
-                                        if (pointerIndex != -1) {
-                                            val y = event.getY(pointerIndex)
-                                            val translationY = y - lastY
-                                            if (slidingLayout.translationY + translationY < 0) {
-                                                slidingLayout.translationY = 0f
-                                                lastY = y
-                                            } else {
-                                                slidingLayout.translationY += translationY
-                                                lastY = y - translationY
-                                            }
-                                            if (slidingLayout.translationY < touchSlop) {
-                                                if (!backgroundVisible) {
-                                                    enableBackground()
+                                    if (activeSwipeGesture == 0 && swipeGestureCandidateZone == 0) {
+                                        playerControls.root.dispatchTouchEvent(event)
+                                        if (!playerControls.progressBar.isPressed && !statusBarSwipe && activePointerId != -1) {
+                                            val pointerIndex = event.findPointerIndex(activePointerId)
+                                            if (pointerIndex != -1) {
+                                                val y = event.getY(pointerIndex)
+                                                val translationY = y - lastY
+                                                if (slidingLayout.translationY + translationY < 0) {
+                                                    slidingLayout.translationY = 0f
+                                                    lastY = y
+                                                } else {
+                                                    slidingLayout.translationY += translationY
+                                                    lastY = y - translationY
                                                 }
-                                            } else {
-                                                if (backgroundVisible) {
-                                                    disableBackground()
+                                                if (slidingLayout.translationY < touchSlop) {
+                                                    if (!backgroundVisible) {
+                                                        enableBackground()
+                                                    }
+                                                } else {
+                                                    if (backgroundVisible) {
+                                                        disableBackground()
+                                                    }
                                                 }
                                             }
                                         }
@@ -2240,6 +2446,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     )
                     updateViewerCount(playbackService?.viewerCount)
                 } else {
+                    syncMobileSeekButtonsVisibility()
                     if (requireContext().prefs().getBoolean(C.PLAYER_SPEED_BUTTON, true)) {
                         speed.visibility = View.VISIBLE
                         speed.setOnClickListener {
@@ -4106,13 +4313,13 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         if (playbackService?.type != BasePlaybackService.STREAM) {
             return
         }
-        val configuredRewindSec = ctx.prefs().getString(C.PLAYER_REWIND, "10")?.toLongOrNull()?.coerceIn(1L, 3600L) ?: 10L
-        val configuredForwardSec = ctx.prefs().getString(C.PLAYER_FORWARD, "10")?.toLongOrNull()?.coerceIn(1L, 3600L) ?: 10L
-        if (!isTvLiveTimeline() || isCasting) {
+        if (!isMobileSeekButtonsEnabled() || !isTvLiveTimeline() || isCasting) {
             controls.rewind.visibility = View.GONE
             controls.fastForward.visibility = View.GONE
             return
         }
+        val configuredRewindSec = ctx.prefs().getString(C.PLAYER_REWIND, "10")?.toLongOrNull()?.coerceIn(1L, 3600L) ?: 10L
+        val configuredForwardSec = ctx.prefs().getString(C.PLAYER_FORWARD, "10")?.toLongOrNull()?.coerceIn(1L, 3600L) ?: 10L
         if (isExperimentalVodActive()) {
             val edge = (playbackService as? ExoPlayerService)?.getExperimentalDisplayEdgeMs() ?: 0L
             if (edge > 0L) {
@@ -11457,6 +11664,8 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     restoreTvFocusIfLost()
                 }
             }
+        } else if (!isTv && _binding != null) {
+            syncMobileSeekButtonsVisibility()
         }
     }
 
@@ -12008,6 +12217,8 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
 
     fun minimize() {
         resetVideoZoom(animate = false)
+        cancelSwipeGestureIndicator()
+        restorePlayerBrightness()
         if (isPortraitFullscreen) {
             applyPortraitFullscreenMode(false)
         }
@@ -12516,6 +12727,8 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
     override fun onDestroyView() {
         cancelOrEndHoldFor2xSpeed(restoreSpeed = false)
         commitAndHideDoubleTapSeek(commitLiveDvr = false)
+        cancelSwipeGestureIndicator()
+        restorePlayerBrightness()
         lastDoubleTapComboUpTime = -1L
         wasHold2xGesture = false
         isChatInputFocused = false
@@ -12892,11 +13105,65 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
             hasLiveTimeline: Boolean,
             isRewoundBehindLive: Boolean,
             zone: Int,
+            prefEnabled: Boolean = true,
         ): Boolean {
-            if (isTv || !isMaximized || isCastActive || isZoomed || zone == 0) return false
+            if (!prefEnabled || isTv || !isMaximized || isCastActive || isZoomed || zone == 0) return false
             if (!isLiveStream) return true
             if (!hasLiveTimeline) return false
             return if (zone < 0) true else isRewoundBehindLive
+        }
+
+        internal const val SWIPE_PILL_HIDE_DELAY_MS = 650L
+
+        /**
+         * Horizontal zone split for optional vertical swipe controls:
+         * -1 = left third (< 35%) -> brightness
+         *  0 = center third (35%..65%) -> reserved for drag-down-to-minimize
+         * +1 = right third (> 65%) -> media volume
+         */
+        internal fun resolveSwipeGestureZone(x: Float, width: Float): Int {
+            if (width <= 0f) return 0
+            val frac = x / width
+            return when {
+                frac < 0.35f -> -1
+                frac > 0.65f -> 1
+                else -> 0
+            }
+        }
+
+        /** Locks a vertical brightness/volume swipe only when vertical movement exceeds [touchSlopPx] and clearly dominates horizontal movement. */
+        internal fun shouldLockVerticalSwipeGesture(dx: Float, dy: Float, touchSlopPx: Float): Boolean {
+            val absY = kotlin.math.abs(dy)
+            val absX = kotlin.math.abs(dx)
+            return absY > touchSlopPx && absY > absX * 1.25f
+        }
+
+        /** Full 0% -> 100% drag span: 65% of player height, floored at 160dp so short portrait players stay comfortable to control. */
+        internal fun computeSwipeEffectiveSpanPx(playerHeightPx: Float, density: Float): Float {
+            val safeDensity = density.coerceAtLeast(1f)
+            return maxOf(playerHeightPx * 0.65f, 160f * safeDensity)
+        }
+
+        /** Computes clamped player window brightness (`0.01f..1.0f`): dragging up (`deltaY < 0`) increases brightness. */
+        internal fun computeSwipeBrightness(startBrightness: Float, deltaY: Float, effectiveSpanPx: Float): Float {
+            if (effectiveSpanPx <= 0f) return startBrightness.coerceIn(0.01f, 1f)
+            return (startBrightness - deltaY / effectiveSpanPx).coerceIn(0.01f, 1f)
+        }
+
+        /** Computes discrete `AudioManager` media volume step (`0..maxVolume`) from a continuous drag offset (`deltaY < 0` raises volume). */
+        internal fun computeSwipeVolumeStep(
+            startFraction: Float,
+            deltaY: Float,
+            effectiveSpanPx: Float,
+            maxVolume: Int,
+        ): Int {
+            val safeMax = maxVolume.coerceAtLeast(1)
+            val frac = if (effectiveSpanPx <= 0f) {
+                startFraction.coerceIn(0f, 1f)
+            } else {
+                (startFraction - deltaY / effectiveSpanPx).coerceIn(0f, 1f)
+            }
+            return (frac * safeMax).roundToInt().coerceIn(0, safeMax)
         }
 
         /** Persistent side hint text shown while HUD controls are visible ("« -10", "« -30", "+10 »"). */

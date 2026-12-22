@@ -1645,4 +1645,10 @@
     <string name="player_hold_speed_2x">长按 2× 倍速</string>
     <string name="player_hold_speed_2x_summary">在回放或延迟直播中长按画面以 2× 速度播放</string>
     <string name="sort_most_watched">我最常看的</string>
+    <string name="player_doubletap_seek">双击两侧快退/快进</string>
+    <string name="player_doubletap_seek_summary">双击视频左侧或右侧快退或快进（关闭时，双击任意位置切换聊天）</string>
+    <string name="player_seek_buttons">显示快退/快进按钮 (-30 / -10 / +10)</string>
+    <string name="player_seek_buttons_summary">在显示播放器控件时展示两侧的快退和快进标签</string>
+    <string name="player_swipe_gestures">滑动调节亮度与音量</string>
+    <string name="player_swipe_gestures_summary">在左侧上下滑动调节亮度，在右侧上下滑动调节音量（在中间向下滑动可最小化）</string>
 </resources>

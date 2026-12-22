@@ -1650,4 +1650,10 @@
     <string name="player_hold_speed_2x">Mantener para velocidad 2×</string>
     <string name="player_hold_speed_2x_summary">Mantén pulsado el vídeo para reproducir a velocidad 2× en VODs y directos retrasados</string>
     <string name="sort_most_watched">Más vistos por mí</string>
+    <string name="player_doubletap_seek">Doble toque en los lados para avanzar/retroceder</string>
+    <string name="player_doubletap_seek_summary">Toca dos veces a la izquierda o derecha del vídeo para retroceder o avanzar (desactivado: el doble toque en cualquier lugar alterna el chat)</string>
+    <string name="player_seek_buttons">Mostrar botones de salto (-30 / -10 / +10)</string>
+    <string name="player_seek_buttons_summary">Mostrar las etiquetas laterales de retroceso y avance cuando los controles están visibles</string>
+    <string name="player_swipe_gestures">Gestos de brillo y volumen</string>
+    <string name="player_swipe_gestures_summary">Desliza arriba o abajo a la izquierda para el brillo y a la derecha para el volumen (desliza en el centro para minimizar)</string>
 </resources>

@@ -221,6 +221,12 @@ object C {
     const val PLAYER_FREE_ZOOM = "player_free_zoom"
     /** Mobile player: press and hold on VOD or behind-live video to temporarily play at 2x speed. */
     const val PLAYER_HOLD_SPEED_2X = "player_hold_speed_2x"
+    /** Mobile player: double-tap left/right thirds to rewind/fast-forward (default false so double-tap anywhere toggles chat). */
+    const val PLAYER_DOUBLE_TAP_SEEK = "player_doubletap_seek"
+    /** Mobile player: show the side rewind/fast-forward labels (-30 / -10 / +10) when player controls are visible (default true). */
+    const val PLAYER_SEEK_BUTTONS = "player_seek_buttons"
+    /** Mobile player: swipe up/down on left side for brightness and right side for volume (default false). */
+    const val PLAYER_SWIPE_GESTURES = "player_swipe_gestures"
 
     const val PLAYER_MIRROR = "player_mirror"
     const val PLAYER_GAMES_BUTTON = "player_gamesbutton"

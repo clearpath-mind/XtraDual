@@ -1645,4 +1645,10 @@
     <string name="player_hold_speed_2x">長按 2× 倍速</string>
     <string name="player_hold_speed_2x_summary">在重播或延遲直播中長按畫面以 2× 速度播放</string>
     <string name="sort_most_watched">我最常看的</string>
+    <string name="player_doubletap_seek">點兩下兩側倒轉/快轉</string>
+    <string name="player_doubletap_seek_summary">點兩下影片左側或右側即可倒轉或快轉（關閉時，點兩下任意位置切換聊天室）</string>
+    <string name="player_seek_buttons">顯示倒轉/快轉按鈕 (-30 / -10 / +10)</string>
+    <string name="player_seek_buttons_summary">在顯示播放器控制項時展示兩側的倒轉與快轉標籤</string>
+    <string name="player_swipe_gestures">滑動調整亮度與音量</string>
+    <string name="player_swipe_gestures_summary">在左側上下滑動調整亮度，在右側上下滑動調整音量（在中央向下滑動可最小化）</string>
 </resources>

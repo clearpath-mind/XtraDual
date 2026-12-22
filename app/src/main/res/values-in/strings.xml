@@ -1646,4 +1646,10 @@
     <string name="player_hold_speed_2x">Tahan untuk kecepatan 2×</string>
     <string name="player_hold_speed_2x_summary">Tekan dan tahan video untuk memutar pada kecepatan 2× di VOD dan siaran tertunda</string>
     <string name="sort_most_watched">Paling sering saya tonton</string>
+    <string name="player_doubletap_seek">Ketuk dua kali sisi untuk lewati</string>
+    <string name="player_doubletap_seek_summary">Ketuk dua kali sisi kiri atau kanan video untuk mundur atau maju cepat (jika mati, ketuk dua kali di mana saja untuk buka/tutup obrolan)</string>
+    <string name="player_seek_buttons">Tampilkan tombol lewati (-30 / -10 / +10)</string>
+    <string name="player_seek_buttons_summary">Tampilkan label mundur dan maju cepat di samping saat kontrol pemutar terlihat</string>
+    <string name="player_swipe_gestures">Gestur geser kecerahan &amp; volume</string>
+    <string name="player_swipe_gestures_summary">Geser atas/bawah di sisi kiri untuk kecerahan dan sisi kanan untuk volume (geser ke bawah di tengah untuk memperkecil)</string>
 </resources>

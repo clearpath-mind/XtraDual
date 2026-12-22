@@ -134,6 +134,53 @@
                 android:textStyle="bold"
                 android:visibility="gone" />
 
+            <LinearLayout
+                android:id="@+id/swipeGesturePill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:background="@drawable/tv_badge_background"
+                android:clickable="false"
+                android:focusable="false"
+                android:gravity="center_vertical"
+                android:importantForAccessibility="no"
+                android:orientation="horizontal"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="9dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/swipeGestureIcon"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/mobile_ic_brightness"
+                    app:tint="@android:color/white" />
+
+                <ProgressBar
+                    android:id="@+id/swipeGestureBar"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="96dp"
+                    android:layout_height="5dp"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginEnd="10dp"
+                    android:max="100"
+                    android:progress="50"
+                    android:progressDrawable="@drawable/mobile_swipe_progress" />
+
+                <TextView
+                    android:id="@+id/swipeGestureText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:minWidth="38dp"
+                    android:textColor="@android:color/white"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    tools:text="65%" />
+
+            </LinearLayout>
+
             <TextClock
                 android:id="@+id/tvAlwaysClock"
                 android:layout_width="wrap_content"

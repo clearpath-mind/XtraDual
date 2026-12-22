@@ -272,6 +272,22 @@
         app:iconSpaceReserved="false"
         app:singleLineTitle="false" />
 
+    <SwitchPreferenceCompat
+        android:defaultValue="false"
+        android:key="player_doubletap_seek"
+        android:summary="@string/player_doubletap_seek_summary"
+        android:title="@string/player_doubletap_seek"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false" />
+
+    <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:key="player_seek_buttons"
+        android:summary="@string/player_seek_buttons_summary"
+        android:title="@string/player_seek_buttons"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false" />
+
     <EditTextPreference
         android:defaultValue="10"
         android:key="playerRewindV2"
