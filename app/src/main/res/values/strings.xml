@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">XtraDual</string>
+    <string name="kick">Kick</string>
+    <string name="kick_login">Log in to Kick</string>
+    <string name="kick_logout">Log out</string>
+    <string name="kick_login_not_configured">Kick login is not configured in this build (set KICK_CLIENT_ID / KICK_OAUTH_BACKEND_HMAC_SECRET).</string>
+    <string name="kick_search_hint">Search Kick channels…</string>
+    <string name="kick_chat_hint">Message…</string>
+    <string name="kick_no_streams">No live Kick streams right now.</string>
+    <string name="kick_login_to_chat">Log in to Kick to send chat.</string>
     <string name="notification_downloads_channel_id" translatable="false">xtra_downloads_channel</string>
     <string name="notification_live_channel_id" translatable="false">xtra_live_channel</string>
     <string name="notification_playback_channel_id" translatable="false">xtra_playback_channel</string>

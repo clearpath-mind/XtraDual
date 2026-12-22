@@ -6,6 +6,7 @@ import com.github.andreyasadchy.xtra.kick.model.KickMessagesData
 import com.github.andreyasadchy.xtra.kick.model.KickMessagesEnvelope
 import com.github.andreyasadchy.xtra.kick.model.KickSubcategoriesResponse
 import com.github.andreyasadchy.xtra.kick.model.KickSubcategory
+import com.github.andreyasadchy.xtra.kick.model.KickWebsiteSearchResponse
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -16,8 +17,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
-import kotlinx.serialization.json.addJsonObject
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -75,6 +74,13 @@ class KickWebsiteApi(
         }.getOrNull()
     }
 
+    suspend fun searchWebsite(query: String): KickWebsiteSearchResponse {
+        val normalized = query.trim()
+        require(normalized.length >= 3) { "Kick search needs at least 3 characters" }
+        val raw = getRaw("https://kick.com/api/search?searched_word=${urlEncode(normalized)}")
+        return json.decodeFromString(raw)
+    }
+
     suspend fun getRecentMessages(channelId: String): KickMessagesData {
         val raw = getRaw("https://kick.com/api/v2/channels/${urlEncode(channelId.trim())}/messages")
         return runCatching { json.decodeFromString<KickMessagesEnvelope>(raw).data }
@@ -87,7 +93,7 @@ class KickWebsiteApi(
      * Returns null on any failure; callers fall back to the default region URL.
      */
     suspend fun fetchRealtimeConnectionUrl(channelId: Long, clientId: String): String? = runCatching {
-        val body = realtimeClientBody(clientId).toString()
+        val body = realtimeClientBody(clientId)
         val raw = postJson(
             "https://web.kick.com/api/v1/realtime/channels/$channelId/chat/connection",
             body,
@@ -106,18 +112,20 @@ class KickWebsiteApi(
             ?.jsonObject?.get("token")?.jsonPrimitive?.contentOrNull
     }.getOrNull()
 
-    private fun realtimeClientBody(clientId: String) = buildJsonObject {
-        put("client", buildJsonObject {
-            put("id", clientId)
-            put("type", "web")
-        })
-        put("capabilities", buildJsonObject {
-            putJsonArray("accepted_providers") {
-                addJsonObject { put("provider", "centrifugo") }
-                addJsonObject { put("provider", "pusher") }
-            }
-        })
-    }
+    private fun realtimeClientBody(clientId: String): String =
+        org.json.JSONObject()
+            .put("client", org.json.JSONObject().put("id", clientId).put("type", "web"))
+            .put(
+                "capabilities",
+                org.json.JSONObject()
+                    .put(
+                        "accepted_providers",
+                        org.json.JSONArray()
+                            .put(org.json.JSONObject().put("provider", "centrifugo"))
+                            .put(org.json.JSONObject().put("provider", "pusher"))
+                    )
+            )
+            .toString()
 
     private suspend fun getRaw(url: String): String = withContext(Dispatchers.IO) {
         val request = Request.Builder()

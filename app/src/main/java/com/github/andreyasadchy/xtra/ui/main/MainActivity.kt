@@ -4791,6 +4791,10 @@ class MainActivity : AppCompatActivity() {
                 menu.add(Menu.NONE, R.id.searchPagerFragment, Menu.NONE, R.string.search).setIcon(R.drawable.baseline_search_black_24)
                 menu.add(Menu.NONE, R.id.tvHomeFragment, Menu.NONE, R.string.tv_home).setIcon(R.drawable.baseline_home_black_24)
             }
+            if (!isTv) {
+                // XtraDual: separate Kick section (mobile only for now; TV follows later)
+                menu.add(Menu.NONE, R.id.kickNav, Menu.NONE, R.string.kick).setIcon(R.drawable.ic_kick_black_24dp)
+            }
             if (isTv || tabList.any { it.split(':')[2] != "0" }) {
                 tabList.forEach {
                     val split = it.split(':')
@@ -4945,6 +4949,10 @@ class MainActivity : AppCompatActivity() {
             }
             setOnItemSelectedListener {
                 when (it.itemId) {
+                    R.id.kickNav -> {
+                        startActivity(android.content.Intent(this, com.github.andreyasadchy.xtra.kick.ui.KickActivity::class.java))
+                        return@setOnItemSelectedListener false
+                    }
                     R.id.tvNavAccount -> {
                         onAccountClicked()
                         return@setOnItemSelectedListener false
