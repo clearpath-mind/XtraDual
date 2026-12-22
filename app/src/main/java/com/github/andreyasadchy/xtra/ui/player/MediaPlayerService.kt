@@ -89,6 +89,8 @@ class MediaPlayerService : BasePlaybackService() {
     private var lastSavedPosition: Long? = null
     private var savePositionTimer: Timer? = null
     private var stopServiceTimer: Timer? = null
+    @Volatile
+    private var shuttingDown = false
 
     var seekPosition: Long? = null
     var startPlayer = true
@@ -124,12 +126,15 @@ class MediaPlayerService : BasePlaybackService() {
 
     override fun onCreate() {
         super.onCreate()
+        activeInstance = this
         xtraModule = (application as XtraApp).xtraModule
     }
 
     private fun create(restorePauseState: Boolean) {
         if (!created) {
             created = true
+            shuttingDown = false
+            stoppedByIdleTimeout = false
             showStreamNotificationSeekbar = prefs().getBoolean(C.PLAYER_SHOW_STREAM_NOTIFICATION_SEEKBAR, true)
             val rewindMs = (prefs().getString(C.PLAYER_REWIND, "10")?.toLongOrNull() ?: 10) * 1000
             val fastForwardMs = (prefs().getString(C.PLAYER_FORWARD, "10")?.toLongOrNull() ?: 10) * 1000
@@ -1829,6 +1834,13 @@ class MediaPlayerService : BasePlaybackService() {
                 stopServiceTimer = Timer().apply {
                     schedule(600000) {
                         Handler(Looper.getMainLooper()).post {
+                            val stillPlaying = runCatching { this@MediaPlayerService.player?.isPlaying == true }.getOrDefault(false)
+                            if (stopServiceTimer == null || stillPlaying || serviceListener != null) {
+                                return@post
+                            }
+                            shuttingDown = true
+                            stoppedByIdleTimeout = true
+                            savePosition()
                             stopSelf()
                         }
                     }
@@ -1909,10 +1921,11 @@ class MediaPlayerService : BasePlaybackService() {
                         }
                     }
                 }
-                xtraModule.dbWriteScope.launch {
-                    xtraModule.playerRepository.deletePlaybackStates()
-                }
             }
+        }
+        cancelPendingStateSave()
+        xtraModule.dbWriteScope.launch {
+            xtraModule.playerRepository.deletePlaybackStates()
         }
     }
 
@@ -1940,6 +1953,13 @@ class MediaPlayerService : BasePlaybackService() {
                     stopServiceTimer = Timer().apply {
                         schedule(600000) {
                             Handler(Looper.getMainLooper()).post {
+                                val stillPlaying = runCatching { this@MediaPlayerService.player?.isPlaying == true }.getOrDefault(false)
+                                if (stopServiceTimer == null || stillPlaying || serviceListener != null) {
+                                    return@post
+                                }
+                                shuttingDown = true
+                                stoppedByIdleTimeout = true
+                                savePosition()
                                 stopSelf()
                             }
                         }
@@ -1983,7 +2003,9 @@ class MediaPlayerService : BasePlaybackService() {
                             }
                         }
                     }
-                    enqueuePlaybackStateSave(currentPosition, paused)
+                    if (!shuttingDown) {
+                        enqueuePlaybackStateSave(currentPosition, paused)
+                    }
                 }
             }
         }
@@ -2030,7 +2052,7 @@ class MediaPlayerService : BasePlaybackService() {
             INTENT_START -> create(restorePauseState = true)
             Intent.ACTION_MEDIA_BUTTON -> create(restorePauseState = false)
         }
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     override fun onBind(intent: Intent): IBinder {
@@ -2043,14 +2065,17 @@ class MediaPlayerService : BasePlaybackService() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        savePosition()
+        shuttingDown = true
         player?.pause()
-        updatePlayingState()
+        savePosition()
         playerListener?.onIsPlayingChanged()
         stopSelf()
     }
 
     override fun onDestroy() {
+        if (activeInstance === this) {
+            activeInstance = null
+        }
         super.onDestroy()
         wifiLock?.release()
         player?.release()
@@ -2060,6 +2085,23 @@ class MediaPlayerService : BasePlaybackService() {
     }
 
     companion object {
+        @Volatile
+        internal var activeInstance: MediaPlayerService? = null
+
+        @Volatile
+        internal var stoppedByIdleTimeout: Boolean = false
+
+        fun hasLiveInstance(): Boolean {
+            val instance = activeInstance ?: return false
+            return !instance.shuttingDown
+        }
+
+        fun isActiveBackgroundSession(): Boolean {
+            val instance = activeInstance ?: return false
+            if (instance.shuttingDown) return false
+            return runCatching { instance.player?.isPlaying == true }.getOrDefault(false)
+        }
+
         private const val NOTIFICATION_ID = 1001
         private const val GROUP_KEY = "com.github.andreyasadchy.xtra.PLAYBACK_NOTIFICATIONS"
 

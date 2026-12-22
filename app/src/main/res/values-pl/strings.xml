@@ -218,6 +218,8 @@
     <string name="irc_msgid_announcement">Ogłoszenie</string>
     <string name="add_bookmark">Dodaj zakładkę</string>
     <string name="show_vod_time_left">Pokazuj pozostały czas zapisanych VOD</string>
+    <string name="show_videos_continue_watching">Pokazuj „Kontynuuj oglądanie” w Wideo</string>
+    <string name="show_videos_continue_watching_summary">Wyświetla poziomy rząd rozpoczętych VOD na górze Obserwowane › Wideo</string>
     <string name="vod_time_left">Automatyczne usunięcie za %s</string>
     <string name="vod_ignore_user">Ignoruj automatyczne usuwanie dla tego użytkownika</string>
     <string name="bookmarks">Zakładki</string>
@@ -1645,4 +1647,10 @@
     <string name="player_hold_speed_2x">Przytrzymaj dla prędkości 2×</string>
     <string name="player_hold_speed_2x_summary">Przytrzymaj palec na wideo, aby odtwarzać z prędkością 2× w VOD i opóźnionych transmisjach</string>
     <string name="sort_most_watched">Najczęściej oglądane przeze mnie</string>
+    <string name="player_doubletap_seek">Podwójne stuknięcie po bokach do przewijania</string>
+    <string name="player_doubletap_seek_summary">Stuknij dwukrotnie lewą lub prawą stronę wideo, aby przewinąć (wyłączone: podwójne stuknięcie w dowolnym miejscu przełącza czat)</string>
+    <string name="player_seek_buttons">Pokaż przyciski przewijania (-30 / -10 / +10)</string>
+    <string name="player_seek_buttons_summary">Pokazuj boczne etykiety przewijania, gdy widoczne są kontrolki odtwarzacza</string>
+    <string name="player_swipe_gestures">Gesty jasności i głośności</string>
+    <string name="player_swipe_gestures_summary">Przesuń w górę lub w dół po lewej, aby zmienić jasność, i po prawej, aby zmienić głośność (przesuń na środku, aby zminimalizować)</string>
 </resources>

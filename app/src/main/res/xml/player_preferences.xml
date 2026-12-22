@@ -119,6 +119,14 @@
 
     <SwitchPreferenceCompat
         android:defaultValue="false"
+        android:key="player_swipe_gestures"
+        android:summary="@string/player_swipe_gestures_summary"
+        android:title="@string/player_swipe_gestures"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false" />
+
+    <SwitchPreferenceCompat
+        android:defaultValue="false"
         android:key="player_portrait_auto_vertical"
         android:summary="@string/player_portrait_auto_vertical_summary"
         android:title="@string/player_portrait_auto_vertical"

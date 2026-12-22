@@ -218,6 +218,8 @@
     <string name="irc_msgid_announcement">Ankündigung</string>
     <string name="add_bookmark">Lesezeichen hinzufügen</string>
     <string name="show_vod_time_left">Verbleibende Zeit bei gespeicherten VODs anzeigen</string>
+    <string name="show_videos_continue_watching">„Weiterschauen“ unter Videos anzeigen</string>
+    <string name="show_videos_continue_watching_summary">Zeigt eine horizontale Reihe begonnener VODs ganz oben unter Folge ich › Videos</string>
     <string name="vod_time_left">Wird automatisch gelöscht in %s</string>
     <string name="vod_ignore_user">Automatisches Löschen für diesen Benutzer ignorieren</string>
     <string name="bookmarks">Lesezeichen</string>
@@ -1645,4 +1647,10 @@
     <string name="player_hold_speed_2x">Gedrückt halten für 2× Tempo</string>
     <string name="player_hold_speed_2x_summary">Video gedrückt halten, um VODs und zeitversetzte Streams mit 2× Geschwindigkeit abzuspielen</string>
     <string name="sort_most_watched">Von mir am meisten gesehen</string>
+    <string name="player_doubletap_seek">Doppeltippen an den Seiten zum Springen</string>
+    <string name="player_doubletap_seek_summary">Links oder rechts auf das Video doppeltippen, um vor- oder zurückzuspulen (deaktiviert: Doppeltippen überall blendet den Chat ein/aus)</string>
+    <string name="player_seek_buttons">Sprungtasten anzeigen (-30 / -10 / +10)</string>
+    <string name="player_seek_buttons_summary">Seitliche Tasten zum Vor- und Zurückspulen anzeigen, wenn die Steuerung sichtbar ist</string>
+    <string name="player_swipe_gestures">Wischgesten für Helligkeit &amp; Lautstärke</string>
+    <string name="player_swipe_gestures_summary">Links hoch/runter wischen für Helligkeit und rechts für Lautstärke (in der Mitte nach unten zum Minimieren)</string>
 </resources>

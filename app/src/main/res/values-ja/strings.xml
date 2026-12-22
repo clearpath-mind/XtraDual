@@ -218,6 +218,8 @@
     <string name="irc_msgid_announcement">お知らせ</string>
     <string name="add_bookmark">ブックマークを追加</string>
     <string name="show_vod_time_left">ブックマークした VOD の削除時間の表示</string>
+    <string name="show_videos_continue_watching">動画に「続きを見る」を表示</string>
+    <string name="show_videos_continue_watching_summary">フォロー中 › 動画の上部に視聴途中の VOD を横並びで表示します</string>
     <string name="vod_time_left">%s後に自動削除されます</string>
     <string name="vod_ignore_user">このユーザーの自動削除を無視</string>
     <string name="bookmarks">ブックマーク</string>
@@ -1645,4 +1647,10 @@
     <string name="player_hold_speed_2x">長押しで2倍速</string>
     <string name="player_hold_speed_2x_summary">VODや追いかけ再生中の動画を長押しすると2倍速で再生します</string>
     <string name="sort_most_watched">自分がよく見る順</string>
+    <string name="player_doubletap_seek">左右ダブルタップでシーク</string>
+    <string name="player_doubletap_seek_summary">動画の左側または右側をダブルタップして巻き戻し・早送りします（オフ時はどこでもダブルタップでチャット切替）</string>
+    <string name="player_seek_buttons">スキップボタンを表示 (-30 / -10 / +10)</string>
+    <string name="player_seek_buttons_summary">コントロール表示中に左右の巻き戻し・早送りラベルを表示します</string>
+    <string name="player_swipe_gestures">明るさ・音量のスワイプ操作</string>
+    <string name="player_swipe_gestures_summary">左側を上下にスワイプで明るさ、右側で音量を調整します（中央を下にスワイプで最小化）</string>
 </resources>

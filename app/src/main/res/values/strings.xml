@@ -238,6 +238,8 @@
     <string name="irc_msgid_announcement">Announcement</string>
     <string name="add_bookmark">Add bookmark</string>
     <string name="show_vod_time_left">Show time left on bookmarked VODs</string>
+    <string name="show_videos_continue_watching">Show \"Continue watching\" in Videos</string>
+    <string name="show_videos_continue_watching_summary">Display a horizontal row of in-progress VODs at the top of Following › Videos</string>
     <string name="vod_time_left">Auto-deleted in %s</string>
     <string name="vod_ignore_user">Ignore auto-deletion for this user</string>
     <string name="bookmarks">Bookmarks</string>
@@ -1666,4 +1668,10 @@
     <string name="player_hold_speed_2x">Hold for 2× speed</string>
     <string name="player_hold_speed_2x_summary">Press and hold on the video to play at 2× speed on VODs and behind-live streams</string>
     <string name="sort_most_watched">Most watched by me</string>
+    <string name="player_doubletap_seek">Double tap sides to seek</string>
+    <string name="player_doubletap_seek_summary">Double-tap the left or right side of the video to rewind or fast-forward (when off, double-tap anywhere toggles chat)</string>
+    <string name="player_seek_buttons">Show skip buttons (-30 / -10 / +10)</string>
+    <string name="player_seek_buttons_summary">Show the side rewind and fast-forward labels when player controls are visible</string>
+    <string name="player_swipe_gestures">Swipe controls for brightness &amp; volume</string>
+    <string name="player_swipe_gestures_summary">Swipe up or down on the left side for brightness and on the right side for volume (swipe down in the center to minimize)</string>
 </resources>

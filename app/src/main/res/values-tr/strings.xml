@@ -219,6 +219,8 @@
     <string name="irc_msgid_announcement">Duyuru</string>
     <string name="add_bookmark">Yer işareti ekle</string>
     <string name="show_vod_time_left">Yer imli yayın tekrarlarında kalan süreyi göster</string>
+    <string name="show_videos_continue_watching">Videolar bölümünde \"İzlemeye devam et\" satırını göster</string>
+    <string name="show_videos_continue_watching_summary">Takip Edilenler › Videolar ekranının üstünde yarım kalan yayın tekrarlarını yatay bir satırda gösterir</string>
     <string name="vod_time_left">Otomatik silinmesine %s kaldı</string>
     <string name="vod_ignore_user">Bu kullanıcı için otomatik silmeyi yoksay</string>
     <string name="bookmarks">Yer İşaretleri</string>
@@ -1646,4 +1648,10 @@
     <string name="player_hold_speed_2x">2× hız için basılı tut</string>
     <string name="player_hold_speed_2x_summary">VOD\'larda ve geriden izlenen yayınlarda 2× hızda oynatmak için videoya basılı tutun</string>
     <string name="sort_most_watched">En çok izlediklerim</string>
+    <string name="player_doubletap_seek">Kenarlara çift dokunarak sarma</string>
+    <string name="player_doubletap_seek_summary">Geri veya ileri sarmak için videonun soluna veya sağına çift dokunun (kapalıyken herhangi bir yere çift dokunmak sohbeti açar/kapatır)</string>
+    <string name="player_seek_buttons">Sarma düğmelerini göster (-30 / -10 / +10)</string>
+    <string name="player_seek_buttons_summary">Oynatıcı kontrolleri görünürken yan geri ve ileri sarma etiketlerini göster</string>
+    <string name="player_swipe_gestures">Parlaklık ve ses için kaydırma hareketleri</string>
+    <string name="player_swipe_gestures_summary">Parlaklık için sol tarafta, ses için sağ tarafta yukarı veya aşağı kaydırın (küçültmek için ortadan aşağı kaydırın)</string>
 </resources>

@@ -225,6 +225,21 @@ class GridRecyclerView : RecyclerView {
         }
     }
 
+    private var fullSpanPredicate: ((Int) -> Boolean)? = null
+
+    /** Allows specific adapter positions (e.g., a mobile top section header) to span all grid columns. */
+    fun setFullSpanPredicate(predicate: ((Int) -> Boolean)?) {
+        fullSpanPredicate = predicate
+        gridLayoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+            override fun getSpanSize(position: Int): Int {
+                return if (fullSpanPredicate?.invoke(position) == true) gridLayoutManager.spanCount else 1
+            }
+        }
+        gridLayoutManager.spanSizeLookup.isSpanIndexCacheEnabled = false
+        invalidateItemDecorations()
+        requestLayout()
+    }
+
     override fun setAdapter(adapter: Adapter<*>?) {
         if (isTv) {
             this.adapter?.unregisterAdapterDataObserver(dataObserver)

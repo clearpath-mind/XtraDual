@@ -134,6 +134,8 @@ class ExoPlayerService : BasePlaybackService() {
     private var lastSavedPosition: Long? = null
     private var savePositionTimer: Timer? = null
     private var stopServiceTimer: Timer? = null
+    @Volatile
+    private var shuttingDown = false
     private val vodSeekSaveHandler by lazy { Handler(Looper.getMainLooper()) }
     private val vodSeekSaveRunnable = Runnable { updateSavedPosition(forceSync = true) }
 
@@ -859,6 +861,8 @@ class ExoPlayerService : BasePlaybackService() {
     private fun create(restorePauseState: Boolean) {
         if (!created) {
             created = true
+            shuttingDown = false
+            stoppedByIdleTimeout = false
             showStreamNotificationSeekbar = prefs().getBoolean(C.PLAYER_SHOW_STREAM_NOTIFICATION_SEEKBAR, true)
             val playerListener = object : Player.Listener {
                 override fun onAudioSessionIdChanged(audioSessionId: Int) {
@@ -1376,6 +1380,12 @@ class ExoPlayerService : BasePlaybackService() {
                             stopServiceTimer = Timer().apply {
                                 schedule(600000) {
                                     Handler(Looper.getMainLooper()).post {
+                                        if (stopServiceTimer == null || player?.isPlaying == true || castActive || serviceListener != null) {
+                                            return@post
+                                        }
+                                        shuttingDown = true
+                                        stoppedByIdleTimeout = true
+                                        savePosition()
                                         stopSelf()
                                     }
                                 }
@@ -6223,6 +6233,12 @@ class ExoPlayerService : BasePlaybackService() {
                 stopServiceTimer = Timer().apply {
                     schedule(600000) {
                         Handler(Looper.getMainLooper()).post {
+                            if (stopServiceTimer == null || player?.isPlaying == true || castActive || serviceListener != null) {
+                                return@post
+                            }
+                            shuttingDown = true
+                            stoppedByIdleTimeout = true
+                            savePosition()
                             stopSelf()
                         }
                     }
@@ -6324,11 +6340,11 @@ class ExoPlayerService : BasePlaybackService() {
                         }
                     }
                 }
-                cancelPendingStateSave()
-                xtraModule.dbWriteScope.launch {
-                    xtraModule.playerRepository.deletePlaybackStates()
-                }
             }
+        }
+        cancelPendingStateSave()
+        xtraModule.dbWriteScope.launch {
+            xtraModule.playerRepository.deletePlaybackStates()
         }
     }
 
@@ -6389,7 +6405,7 @@ class ExoPlayerService : BasePlaybackService() {
                             }
                         }
                     }
-                    if (!(isTvDevice && type == STREAM && prefs().getString(C.TV_KEEP_SOUND_ON_LEAVE, "never") == "never")) {
+                    if (!shuttingDown && !(isTvDevice && type == STREAM && prefs().getString(C.TV_KEEP_SOUND_ON_LEAVE, "never") == "never")) {
                         enqueuePlaybackStateSave(currentPosition, isPaused)
                     }
                 }
@@ -6406,7 +6422,7 @@ class ExoPlayerService : BasePlaybackService() {
             INTENT_START -> create(restorePauseState = true)
             Intent.ACTION_MEDIA_BUTTON -> create(restorePauseState = false)
         }
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     override fun onBind(intent: Intent): IBinder {
@@ -6419,19 +6435,21 @@ class ExoPlayerService : BasePlaybackService() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
+        shuttingDown = true
         intentionalStopOrPause = true
         liveRecoveryJob?.cancel()
         liveRecoveryJob = null
         experimentalVodUpgradeJob?.cancel()
         experimentalVodUpgradeJob = null
-        savePosition()
         player?.playWhenReady = false
         secondaryPlayer?.playWhenReady = false
+        savePosition()
         stopSelf()
     }
 
     /** Synchronously releases all hardware decoders and resets service state when closing before a new playback session. */
     fun releaseNow() {
+        shuttingDown = false
         streamGeneration++
         cancelPendingStateSave()
         clearLivePauseState()
@@ -6533,6 +6551,25 @@ class ExoPlayerService : BasePlaybackService() {
     companion object {
         @Volatile
         internal var activeInstance: ExoPlayerService? = null
+
+        @Volatile
+        internal var stoppedByIdleTimeout: Boolean = false
+
+        fun hasLiveInstance(): Boolean {
+            val instance = activeInstance ?: return false
+            return !instance.shuttingDown
+        }
+
+        /**
+         * Returns true only when an ExoPlayerService instance is alive in this process and actively
+         * playing (e.g., background audio) or casting — never for an idle/paused service waiting to stop.
+         */
+        fun isActiveBackgroundSession(): Boolean {
+            val instance = activeInstance ?: return false
+            if (instance.shuttingDown) return false
+            if (instance.castActive) return true
+            return instance.player?.playWhenReady == true || instance.secondaryPlayer?.playWhenReady == true
+        }
 
         /**
          * Synchronously releases and stops any running ExoPlayerService instance when the TV app leaves

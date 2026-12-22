@@ -218,6 +218,8 @@
     <string name="irc_msgid_announcement">公告</string>
     <string name="add_bookmark">加入書籤</string>
     <string name="show_vod_time_left">在加入書籤的 VOD 中顯示剩餘時間</string>
+    <string name="show_videos_continue_watching">在影片中顯示「繼續觀看」</string>
+    <string name="show_videos_continue_watching_summary">在追隨中 › 影片頂部以橫向列顯示尚未看完的 VOD</string>
     <string name="vod_time_left">在 %s 內自動刪除</string>
     <string name="vod_ignore_user">忽略該用戶的自動刪除</string>
     <string name="bookmarks">書籤</string>
@@ -1645,4 +1647,10 @@
     <string name="player_hold_speed_2x">長按 2× 倍速</string>
     <string name="player_hold_speed_2x_summary">在重播或延遲直播中長按畫面以 2× 速度播放</string>
     <string name="sort_most_watched">我最常看的</string>
+    <string name="player_doubletap_seek">點兩下兩側倒轉/快轉</string>
+    <string name="player_doubletap_seek_summary">點兩下影片左側或右側即可倒轉或快轉（關閉時，點兩下任意位置切換聊天室）</string>
+    <string name="player_seek_buttons">顯示倒轉/快轉按鈕 (-30 / -10 / +10)</string>
+    <string name="player_seek_buttons_summary">在顯示播放器控制項時展示兩側的倒轉與快轉標籤</string>
+    <string name="player_swipe_gestures">滑動調整亮度與音量</string>
+    <string name="player_swipe_gestures_summary">在左側上下滑動調整亮度，在右側上下滑動調整音量（在中央向下滑動可最小化）</string>
 </resources>

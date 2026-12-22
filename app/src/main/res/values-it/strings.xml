@@ -218,6 +218,8 @@
     <string name="irc_msgid_announcement">Annuncio</string>
     <string name="add_bookmark">Aggiungi segnalibro</string>
     <string name="show_vod_time_left">Mostra tempo rimasto su vod contrassegnati</string>
+    <string name="show_videos_continue_watching">Mostra «Continua a guardare» in Video</string>
+    <string name="show_videos_continue_watching_summary">Mostra una riga orizzontale di VOD in corso in cima a Seguiti › Video</string>
     <string name="vod_time_left">Cancellazione automatica in %s</string>
     <string name="vod_ignore_user">Ignora la cancellazione automatica per questo utente</string>
     <string name="bookmarks">Segnalibri</string>
@@ -1645,4 +1647,10 @@
     <string name="player_hold_speed_2x">Tieni premuto per velocità 2×</string>
     <string name="player_hold_speed_2x_summary">Tieni premuto sul video per riprodurre a velocità 2× su VOD e dirette in differita</string>
     <string name="sort_most_watched">Più guardati da me</string>
+    <string name="player_doubletap_seek">Doppio tocco ai lati per avanzare/riavvolgere</string>
+    <string name="player_doubletap_seek_summary">Tocca due volte a sinistra o a destra del video per riavvolgere o avanzare (disattivato: il doppio tocco ovunque mostra/nasconde la chat)</string>
+    <string name="player_seek_buttons">Mostra pulsanti di salto (-30 / -10 / +10)</string>
+    <string name="player_seek_buttons_summary">Mostra le etichette laterali di riavvolgimento e avanzamento quando i controlli sono visibili</string>
+    <string name="player_swipe_gestures">Gesti per luminosità e volume</string>
+    <string name="player_swipe_gestures_summary">Scorri in alto o in basso a sinistra per la luminosità e a destra per il volume (scorri al centro per ridurre a icona)</string>
 </resources>

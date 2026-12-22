@@ -218,6 +218,8 @@
     <string name="irc_msgid_announcement">Annonce</string>
     <string name="add_bookmark">Ajouter un signet</string>
     <string name="show_vod_time_left">Afficher le temps restant sur les VODs marquées</string>
+    <string name="show_videos_continue_watching">Afficher « Reprendre la lecture » dans Vidéos</string>
+    <string name="show_videos_continue_watching_summary">Affiche une ligne horizontale des VOD en cours tout en haut de Suivi › Vidéos</string>
     <string name="vod_time_left">Suppression automatique dans %s</string>
     <string name="vod_ignore_user">Ignorer la suppression automatique pour cet utilisateur</string>
     <string name="bookmarks">Signets</string>
@@ -1645,4 +1647,10 @@
     <string name="player_hold_speed_2x">Maintenir pour vitesse 2×</string>
     <string name="player_hold_speed_2x_summary">Maintenez le doigt sur la vidéo pour lire en 2× sur les VOD et directs en différé</string>
     <string name="sort_most_watched">Les plus regardés par moi</string>
+    <string name="player_doubletap_seek">Double-tap sur les côtés pour avancer/reculer</string>
+    <string name="player_doubletap_seek_summary">Double-tapez à gauche ou à droite de la vidéo pour reculer ou avancer (désactivé : double-taper n\'importe où affiche ou masque le chat)</string>
+    <string name="player_seek_buttons">Afficher les boutons -30 / -10 / +10</string>
+    <string name="player_seek_buttons_summary">Afficher les commandes d\'avance et de retour rapide sur les côtés du lecteur</string>
+    <string name="player_swipe_gestures">Gestes luminosité et volume</string>
+    <string name="player_swipe_gestures_summary">Glissez vers le haut ou le bas à gauche pour la luminosité et à droite pour le volume (glissez au centre pour réduire le lecteur)</string>
 </resources>

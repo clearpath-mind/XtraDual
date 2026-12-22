@@ -90,6 +90,7 @@ import com.github.andreyasadchy.xtra.ui.login.LoginActivity
 import com.github.andreyasadchy.xtra.ui.main.MainViewModel.Companion.MainViewModelFactory
 import com.github.andreyasadchy.xtra.ui.player.BasePlaybackService
 import com.github.andreyasadchy.xtra.ui.player.ExoPlayerFragment
+import com.github.andreyasadchy.xtra.ui.player.ExoPlayerService
 import com.github.andreyasadchy.xtra.ui.player.MediaPlayerFragment
 import com.github.andreyasadchy.xtra.ui.player.PlayerFragment
 import com.github.andreyasadchy.xtra.ui.player.TvStreamSwitcher
@@ -146,6 +147,40 @@ class MainActivity : AppCompatActivity() {
                 keyCode != KeyEvent.KEYCODE_VOLUME_DOWN &&
                 keyCode != KeyEvent.KEYCODE_VOLUME_MUTE
         }
+
+        /**
+         * Mobile: only auto-restore a saved playback state when an active background/Cast session is still running
+         * in this process or the user explicitly tapped the playback notification (never after force-close / OS kill).
+         */
+        internal fun shouldRestoreMobilePlayerState(
+            intentAction: String?,
+            launchedFromHistory: Boolean,
+            isPlaybackServiceActive: Boolean,
+        ): Boolean {
+            if (isPlaybackServiceActive) return true
+            return intentAction == INTENT_OPEN_PLAYER && !launchedFromHistory
+        }
+
+        /**
+         * Mobile: when Android recreates MainActivity with a savedInstanceState after killing the process in the
+         * background, FragmentManager resurrects any PlayerFragment that was open. Drop it if no playback service
+         * or Cast session is alive in this process (configuration changes keep the live service in RAM).
+         */
+        internal fun shouldDropRestoredMobilePlayerFragment(
+            hasLiveService: Boolean,
+            isCastActive: Boolean,
+        ): Boolean = !hasLiveService && !isCastActive
+
+        /**
+         * Mobile: when returning to an existing MainActivity whose playback service already stopped itself after
+         * the 10-minute paused idle timeout, drop the orphaned PlayerFragment before it can restart playback.
+         */
+        internal fun shouldDropIdleMobilePlayerFragment(
+            hasFragment: Boolean,
+            stoppedByIdleTimeout: Boolean,
+            hasLiveService: Boolean,
+            isCastActive: Boolean,
+        ): Boolean = hasFragment && stoppedByIdleTimeout && !hasLiveService && !isCastActive
     }
 
     private lateinit var binding: ActivityMainBinding
@@ -183,6 +218,21 @@ class MainActivity : AppCompatActivity() {
         }
         // Google Cast: only mobile UI + Play services + ExoPlayer + switch on, otherwise no CastContext at all
         com.github.andreyasadchy.xtra.cast.CastManager.init(this)
+        if (!resources.getBoolean(R.bool.isTv) && savedInstanceState != null) {
+            val restoredPlayer = supportFragmentManager.findFragmentById(R.id.playerContainer) as? PlayerFragment
+            val hasLiveService = ExoPlayerService.hasLiveInstance() ||
+                com.github.andreyasadchy.xtra.ui.player.MediaPlayerService.hasLiveInstance()
+            if (restoredPlayer != null && shouldDropRestoredMobilePlayerFragment(
+                    hasLiveService = hasLiveService,
+                    isCastActive = com.github.andreyasadchy.xtra.cast.CastManager.isConnected,
+                )
+            ) {
+                supportFragmentManager.beginTransaction().remove(restoredPlayer).commitNowAllowingStateLoss()
+                playerFragment = null
+                viewModel.isPlayerOpened = false
+                viewModel.deletePlaybackStates()
+            }
+        }
         // favorite channels, read before the followed streams are loaded (TV and mobile)
         com.github.andreyasadchy.xtra.ui.tv.TvFavorites.load(this)
         if (resources.getBoolean(R.bool.isTv)) {
@@ -2906,6 +2956,24 @@ class MainActivity : AppCompatActivity() {
     private var recreatingActivity = false
 
     override fun onStart() {
+        if (!isTv && shouldDropIdleMobilePlayerFragment(
+                hasFragment = supportFragmentManager.findFragmentById(R.id.playerContainer) is PlayerFragment,
+                stoppedByIdleTimeout = ExoPlayerService.stoppedByIdleTimeout ||
+                    com.github.andreyasadchy.xtra.ui.player.MediaPlayerService.stoppedByIdleTimeout,
+                hasLiveService = ExoPlayerService.hasLiveInstance() ||
+                    com.github.andreyasadchy.xtra.ui.player.MediaPlayerService.hasLiveInstance(),
+                isCastActive = com.github.andreyasadchy.xtra.cast.CastManager.isConnected,
+            )
+        ) {
+            (supportFragmentManager.findFragmentById(R.id.playerContainer) as? PlayerFragment)?.let { stale ->
+                supportFragmentManager.beginTransaction().remove(stale).commitNowAllowingStateLoss()
+            }
+            playerFragment = null
+            viewModel.isPlayerOpened = false
+            ExoPlayerService.stoppedByIdleTimeout = false
+            com.github.andreyasadchy.xtra.ui.player.MediaPlayerService.stoppedByIdleTimeout = false
+            viewModel.deletePlaybackStates()
+        }
         super.onStart()
         leaveHandler.removeCallbacks(leaveApp)
         if (isTv) {
@@ -4332,6 +4400,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startPlayer(fragment: Fragment) {
+        ExoPlayerService.stoppedByIdleTimeout = false
+        com.github.andreyasadchy.xtra.ui.player.MediaPlayerService.stoppedByIdleTimeout = false
         playerFragment = fragment
         supportFragmentManager.beginTransaction()
             .replace(R.id.playerContainer, fragment).commit()
@@ -4612,7 +4682,22 @@ class MainActivity : AppCompatActivity() {
                         viewModel.deletePlaybackStates()
                     }
                 } else if (prefs.getString(C.PLAYER, C.EXOPLAYER) != C.MEDIA_PLAYER) {
-                    viewModel.getPlaybackStates()
+                    val launchedFromHistory = ((intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+                    if (shouldRestoreMobilePlayerState(
+                            intentAction = intent?.action,
+                            launchedFromHistory = launchedFromHistory,
+                            isPlaybackServiceActive = ExoPlayerService.isActiveBackgroundSession() ||
+                                com.github.andreyasadchy.xtra.ui.player.MediaPlayerService.isActiveBackgroundSession(),
+                        )
+                    ) {
+                        viewModel.getPlaybackStates()
+                    } else {
+                        viewModel.deletePlaybackStates()
+                    }
+                } else {
+                    if (!com.github.andreyasadchy.xtra.ui.player.MediaPlayerService.isActiveBackgroundSession()) {
+                        viewModel.deletePlaybackStates()
+                    }
                 }
             }
         } else {
