@@ -20,7 +20,7 @@ jobs:
       run: |
         # the list is read in full first, then deleted, so the pages do not move while deleting
         ids=$(gh api --paginate "repos/$REPO/actions/artifacts?per_page=100" \
-          --jq '.artifacts[] | select(.name == "apk-debug" or .name == "apk-release" or .name == "tv-screens" or .name == "apk") | .id')
+          --jq '.artifacts[] | select(.name == "apk-debug" or .name == "apk-release" or .name == "tv-screens" or .name == "apk" or .name == "XtraDual-debug" or .name == "XtraDual-release") | .id')
         count=0
         for id in $ids; do
           gh api -X DELETE "repos/$REPO/actions/artifacts/$id"

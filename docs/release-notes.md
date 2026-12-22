@@ -1,4 +1,4 @@
-# XtraDual 1.1.0-dual
+# XtraDual 1.1.1-dual
 
 XtraDual combines XtraPlus (Twitch, Android TV & Mobile) with native Kick support in one app.
 

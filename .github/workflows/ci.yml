@@ -1,0 +1,121 @@
+name: CI + Release
+
+# Single fast pipeline (replaces separate android.yml CI + release.yml which
+# each built the release APK): tests and APK builds run in parallel jobs, and
+# the publish job reuses the release APK artifact instead of rebuilding.
+# On main: publish only when versionName changed (tag does not exist yet).
+# On v* tag: always publish that tag.
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v7
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: 'gradle'
+      - name: Unit tests
+        run: ./gradlew testDebugUnitTest --build-cache --stacktrace
+
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v7
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: 'gradle'
+      - name: Debug + release APKs
+        env:
+          KICK_CLIENT_ID: ${{ secrets.KICK_CLIENT_ID }}
+          KICK_OAUTH_BACKEND_BASE_URL: ${{ secrets.KICK_OAUTH_BACKEND_BASE_URL }}
+          KICK_OAUTH_BACKEND_HMAC_SECRET: ${{ secrets.KICK_OAUTH_BACKEND_HMAC_SECRET }}
+        run: ./gradlew assembleDebug assembleRelease --build-cache --stacktrace
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: XtraDual-debug
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 7
+      - name: Upload release APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: XtraDual-release
+          path: app/build/outputs/apk/release/*.apk
+          retention-days: 7
+
+  publish:
+    needs: [ test, apk ]
+    if: github.event_name != 'pull_request' && (github.ref_type == 'tag' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Version
+        id: version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            tag="$GITHUB_REF_NAME"
+            publish=true
+          else
+            tag="v$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)"
+            if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
+              publish=false
+              echo "$tag is already released"
+            else
+              publish=true
+            fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+      - name: Download release APK artifact
+        if: steps.version.outputs.publish == 'true'
+        uses: actions/download-artifact@v7
+        with:
+          name: XtraDual-release
+          path: dist
+      - name: Name the APKs
+        if: steps.version.outputs.publish == 'true'
+        run: |
+          tag="${{ steps.version.outputs.tag }}"
+          cp dist/app-release.apk "XtraDual-${tag#v}.apk"
+          cp dist/app-release.apk "XtraDual-latest.apk"
+      - name: Publish the release
+        if: steps.version.outputs.publish == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: XtraDual ${{ steps.version.outputs.tag }}
+          body_path: docs/release-notes.md
+          files: XtraDual-*.apk
+          make_latest: true
