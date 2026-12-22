@@ -1,6 +1,7 @@
 package com.github.andreyasadchy.xtra.model.ui
 
 import android.os.Parcelable
+import com.github.andreyasadchy.xtra.kick.PlatformMode
 import com.github.andreyasadchy.xtra.util.TwitchApiHelper
 import kotlinx.parcelize.Parcelize
 
@@ -20,12 +21,18 @@ class Stream(
     var viewerCount: Int? = null,
     val tags: List<String>? = null,
     val language: String? = null,
+    /** XtraDual: which platform this stream belongs to (drives player/chat + image handling). */
+    val platform: PlatformMode = PlatformMode.TWITCH,
+    /** XtraDual: transient signed Kick playback URL, set when opening the player. */
+    var playbackUrl: String? = null,
 ) : Parcelable {
 
     val channelImage: String?
-        get() = TwitchApiHelper.getProfileImage(channelImageURL)
+        get() = if (platform == PlatformMode.KICK) channelImageURL?.takeIf { it.isNotBlank() }
+        else TwitchApiHelper.getProfileImage(channelImageURL)
     val thumbnail: String?
-        get() = TwitchApiHelper.getStreamThumbnail(thumbnailURL)
+        get() = if (platform == PlatformMode.KICK) thumbnailURL?.takeIf { it.isNotBlank() }
+        else TwitchApiHelper.getStreamThumbnail(thumbnailURL)
 
     /** Short uppercase ISO language code for thumbnail badges (e.g. "FR", "EN", "DE"), or null if unset/"other". */
     val displayLanguageCode: String?

@@ -4817,15 +4817,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun populateNavBarMenu(tabList: List<String>) {
-        // XtraDual Kick mode (mobile): whole-app platform switch via Accounts,
-        // no bottom navigation in Kick mode (Kick home has its own search/categories).
-        if (!isTv && com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
-                prefs.getString(C.UI_PLATFORM_MODE, null)
-            ) == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK
-        ) {
-            binding.navBarContainer.visibility = View.GONE
-            return
-        }
+        // XtraDual: same bottom navigation in Twitch and Kick modes (data source
+        // switches in the ViewModels); platform is chosen from Accounts.
         binding.navBar.menu.clear()
         with(binding.navBar) {
             if (isTv) {
@@ -4923,17 +4916,25 @@ class MainActivity : AppCompatActivity() {
             }
         }
         val tabList = parseNavigationTabList()
-        val kickMode = !isTv && com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
+        val kickModeMobile = !isTv && com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
             prefs.getString(C.UI_PLATFORM_MODE, null)
         ) == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK
-        navController.setGraph(navController.navInflater.inflate(if (kickMode) R.navigation.kick_nav_graph else R.navigation.nav_graph).also {
+        // XtraDual: one nav graph for both platforms; Kick mode changes only
+        // which data sources the shared fragments' ViewModels use.
+        navController.setGraph(navController.navInflater.inflate(R.navigation.nav_graph).also {
             val startOnFollowed = prefs.getString(C.UI_START_ON_FOLLOWED, "1")?.toIntOrNull() ?: 1
             val isLoggedIn = !TwitchApiHelper.getGQLHeaders(this, true)[C.HEADER_TOKEN].isNullOrBlank() ||
                     !TwitchApiHelper.getHelixHeaders(this)[C.HEADER_TOKEN].isNullOrBlank()
             val defaultItem = tabList.find { it.split(':')[1] != "0" }?.split(':')[0] ?: "1"
             when {
-                kickMode -> {
-                    it.setStartDestination(R.id.kickHomeFragment)
+                kickModeMobile -> {
+                    it.setStartDestination(
+                        when (defaultItem) {
+                            "0" -> R.id.rootGamesFragment
+                            "2" -> R.id.followPagerFragment
+                            else -> R.id.rootTopFragment
+                        }
+                    )
                 }
                 isTv -> {
                     val startPage = prefs.getString(C.TV_START_PAGE, "home")

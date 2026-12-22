@@ -1,6 +1,7 @@
 package com.github.andreyasadchy.xtra.model.ui
 
 import android.os.Parcelable
+import com.github.andreyasadchy.xtra.kick.PlatformMode
 import com.github.andreyasadchy.xtra.util.TwitchApiHelper
 import kotlinx.parcelize.Parcelize
 
@@ -18,8 +19,11 @@ class Game(
     val vodDuration: Int? = null,
     var accountFollow: Boolean = false,
     val localFollow: Boolean = false,
+    /** XtraDual: category owner platform (Kick subcategories reuse this model/UI). */
+    val platform: PlatformMode = PlatformMode.TWITCH,
 ) : Parcelable {
 
     val boxArt: String?
-        get() = TwitchApiHelper.getGameBoxArt(boxArtURL)
+        get() = if (platform == PlatformMode.KICK) boxArtURL?.takeIf { it.isNotBlank() }
+        else TwitchApiHelper.getGameBoxArt(boxArtURL)
 }
