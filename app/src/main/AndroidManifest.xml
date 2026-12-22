@@ -110,12 +110,6 @@
 
         <!-- Kick section (mobile): browse/search, player+chat, OAuth login -->
         <activity
-            android:name=".kick.ui.KickActivity"
-            android:configChanges="orientation|screenSize|keyboardHidden"
-            android:exported="false"
-            android:label="@string/kick"
-            android:theme="@style/DarkTheme" />
-        <activity
             android:name=".kick.ui.KickPlayerActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false"

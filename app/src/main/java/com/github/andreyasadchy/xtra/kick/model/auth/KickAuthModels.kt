@@ -28,6 +28,8 @@ data class KickUserData(
     val name: String? = null,
     @SerialName("channel_slug")
     val channelSlug: String? = null,
+    @SerialName("profile_picture")
+    val profilePicture: String? = null,
 )
 
 @Serializable

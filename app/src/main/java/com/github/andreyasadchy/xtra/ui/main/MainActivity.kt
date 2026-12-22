@@ -2935,6 +2935,15 @@ class MainActivity : AppCompatActivity() {
                     Intent(this, LoginActivity::class.java).putExtra(LoginActivity.EXTRA_CODE_ONLY, true)
                 )
             },
+            onSelectPlatform = { mode ->
+                prefs.edit().putString(C.UI_PLATFORM_MODE, mode.name.lowercase()).apply()
+                restartActivity()
+            },
+            onKickLogin = {
+                startActivity(
+                    Intent(this, com.github.andreyasadchy.xtra.kick.ui.KickLoginActivity::class.java)
+                )
+            },
         )
     }
 
@@ -3121,6 +3130,29 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
+        // XtraDual: a Twitch deep link while in Kick mode switches the whole
+        // app back to Twitch mode and re-delivers the intent there (the Kick
+        // nav graph has no Twitch destinations to handle it).
+        if (intent?.action == Intent.ACTION_VIEW && !isTv &&
+            com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
+                prefs.getString(C.UI_PLATFORM_MODE, null)
+            ) == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK
+        ) {
+            prefs.edit()
+                .putString(C.UI_PLATFORM_MODE, com.github.andreyasadchy.xtra.kick.PlatformMode.TWITCH.name.lowercase())
+                .apply()
+            val forward = Intent(this, MainActivity::class.java).apply {
+                action = intent.action
+                data = intent.data
+                addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+            }
+            startActivity(
+                forward,
+                ActivityOptions.makeCustomAnimation(this, 0, 0).toBundle()
+            )
+            finish()
+            return
+        }
         when (intent?.action) {
             Intent.ACTION_VIEW -> {
                 val url = intent.data?.toString()
@@ -4800,10 +4832,6 @@ class MainActivity : AppCompatActivity() {
                 menu.add(Menu.NONE, R.id.searchPagerFragment, Menu.NONE, R.string.search).setIcon(R.drawable.baseline_search_black_24)
                 menu.add(Menu.NONE, R.id.tvHomeFragment, Menu.NONE, R.string.tv_home).setIcon(R.drawable.baseline_home_black_24)
             }
-            if (!isTv) {
-                // XtraDual: separate Kick section (mobile only for now; TV follows later)
-                menu.add(Menu.NONE, R.id.kickNav, Menu.NONE, R.string.kick).setIcon(R.drawable.ic_kick_black_24dp)
-            }
             if (isTv || tabList.any { it.split(':')[2] != "0" }) {
                 tabList.forEach {
                     val split = it.split(':')
@@ -4964,10 +4992,6 @@ class MainActivity : AppCompatActivity() {
             }
             setOnItemSelectedListener {
                 when (it.itemId) {
-                    R.id.kickNav -> {
-                        startActivity(android.content.Intent(this@MainActivity, com.github.andreyasadchy.xtra.kick.ui.KickActivity::class.java))
-                        return@setOnItemSelectedListener false
-                    }
                     R.id.tvNavAccount -> {
                         onAccountClicked()
                         return@setOnItemSelectedListener false

@@ -13,6 +13,11 @@
     <string name="kick_following">Following</string>
     <string name="kick_notification_channel_title">Kick live</string>
     <string name="kick_is_live">%1$s is live on Kick</string>
+    <string name="accounts_platform_active">● Active platform</string>
+    <string name="accounts_platform_switch">Tap to switch</string>
+    <string name="kick_not_logged_in">Not logged in to Kick</string>
+    <string name="kick_account">Kick account</string>
+    <string name="kick_following_count">%1$d followed channels on this device</string>
     <string name="notification_downloads_channel_id" translatable="false">xtra_downloads_channel</string>
     <string name="notification_live_channel_id" translatable="false">xtra_live_channel</string>
     <string name="notification_playback_channel_id" translatable="false">xtra_playback_channel</string>

@@ -66,37 +66,6 @@ import okhttp3.OkHttpClient
 
 private val KickGreen = Color(0xFF53FC18)
 
-/**
- * Kick browse section (mobile v1): live streams, categories, website search,
- * and tap-through to the Kick player. Twitch UI is untouched; this activity
- * is opened from the bottom navigation "Kick" item in MainActivity.
- */
-class KickActivity : ComponentActivity() {
-    private var authRefresh by mutableStateOf(0)
-
-    override fun onResume() {
-        super.onResume()
-        authRefresh++
-    }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        val loginLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            authRefresh++
-        }
-        setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    KickHomeScreen(
-                        authRefresh = authRefresh,
-                        onLoginClick = { loginLauncher.launch(Intent(this, KickLoginActivity::class.java)) },
-                    )
-                }
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun KickHomeScreen(authRefresh: Int, onLoginClick: () -> Unit) {

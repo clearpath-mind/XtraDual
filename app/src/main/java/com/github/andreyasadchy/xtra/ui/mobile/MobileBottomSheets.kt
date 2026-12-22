@@ -1027,5 +1027,14 @@ object MobileBottomSheets {
         onOpenCurrentLoginMethods: () -> Unit,
         onAddAnotherAccount: () -> Unit,
         onCodeLoginForCurrentAccount: (() -> Unit)? = null,
-    ) = MobileAccountSheet.showAccountsSheet(activity, onOpenCurrentLoginMethods, onAddAnotherAccount, onCodeLoginForCurrentAccount)
+        onSelectPlatform: (com.github.andreyasadchy.xtra.kick.PlatformMode) -> Unit = {},
+        onKickLogin: () -> Unit = {},
+    ) = MobileAccountSheet.showAccountsSheet(
+        activity,
+        onOpenCurrentLoginMethods,
+        onAddAnotherAccount,
+        onCodeLoginForCurrentAccount,
+        onSelectPlatform,
+        onKickLogin,
+    )
 }

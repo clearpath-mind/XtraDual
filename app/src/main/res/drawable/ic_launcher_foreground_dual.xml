@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Soft shadow play triangle -->
+    <path
+        android:fillColor="#66000000"
+        android:pathData="M45,35 L45,79 L83,57 Z" />
+    <!-- White play triangle centered in the adaptive safe zone -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M42,32 L42,76 L80,54 Z" />
+</vector>

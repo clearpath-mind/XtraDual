@@ -102,6 +102,10 @@ import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.TwitchApiHelper
 import com.github.andreyasadchy.xtra.util.prefs
 import com.github.andreyasadchy.xtra.util.tokenPrefs
+import com.github.andreyasadchy.xtra.kick.PlatformMode
+import com.github.andreyasadchy.xtra.kick.auth.KickOAuthConfig
+import com.github.andreyasadchy.xtra.kick.auth.KickTokenStore
+import com.github.andreyasadchy.xtra.kick.follows.KickFollowStore
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.color.MaterialColors
@@ -124,6 +128,8 @@ internal object MobileAccountSheet {
         onOpenCurrentLoginMethods: () -> Unit,
         onAddAnotherAccount: () -> Unit,
         onCodeLoginForCurrentAccount: (() -> Unit)? = null,
+        onSelectPlatform: (PlatformMode) -> Unit = {},
+        onKickLogin: () -> Unit = {},
     ) {
         com.github.andreyasadchy.xtra.ui.tv.TvAccounts.syncCurrentFromPrefs(activity)
         MobileUi.ensureAccountAvatarLoaded(activity)
@@ -133,6 +139,16 @@ internal object MobileAccountSheet {
             val guestActive = remember(accounts) { com.github.andreyasadchy.xtra.ui.tv.TvAccounts.isGuestMode(activity) }
             val liveAvatarUrl by MobileUi.accountAvatarUrl.collectAsState()
             var confirmRemove by remember { mutableStateOf<com.github.andreyasadchy.xtra.ui.tv.TvAccounts.SavedAccount?>(null) }
+            // XtraDual: whole-app platform selection (Twitch modes / Kick mode),
+            // persisted by MainActivity.onSelectPlatform.
+            var platform by remember {
+                mutableStateOf(PlatformMode.fromPref(activity.prefs().getString(C.UI_PLATFORM_MODE, null)))
+            }
+            val kickTokenStore = remember { KickTokenStore(activity) }
+            var kickLoggedIn by remember { mutableStateOf(kickTokenStore.isLoggedIn) }
+            var kickUsername by remember { mutableStateOf(kickTokenStore.username) }
+            var kickAvatar by remember { mutableStateOf(kickTokenStore.profilePicture) }
+            val kickFollowsCount = remember { KickFollowStore(activity).getAll().size }
 
             Column(
                 modifier = Modifier
@@ -162,7 +178,163 @@ internal object MobileAccountSheet {
 
                 Spacer(Modifier.height(14.dp))
 
-                if (accounts.isEmpty() && !guestActive) {
+                // Platform selector: Twitch (XtraPlus UI) vs Kick (whole-app Kick mode).
+                // Tapping the other platform persists the choice and restarts MainActivity in that mode.
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Surface(
+                        color = if (platform == PlatformMode.TWITCH) Color(0xFF9146FF)
+                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.weight(1f).clickable {
+                            if (platform != PlatformMode.TWITCH) {
+                                platform = PlatformMode.TWITCH
+                                dismiss()
+                                onSelectPlatform(PlatformMode.TWITCH)
+                            }
+                        },
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Text(
+                                text = "Twitch",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (platform == PlatformMode.TWITCH) Color.White
+                                else MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = activity.getString(
+                                    if (platform == PlatformMode.TWITCH) R.string.accounts_platform_active
+                                    else R.string.accounts_platform_switch
+                                ),
+                                fontSize = 12.sp,
+                                color = if (platform == PlatformMode.TWITCH) Color.White.copy(alpha = 0.85f)
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    Surface(
+                        color = if (platform == PlatformMode.KICK) Color(0xFF53FC18)
+                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.weight(1f).clickable {
+                            if (platform != PlatformMode.KICK) {
+                                platform = PlatformMode.KICK
+                                dismiss()
+                                onSelectPlatform(PlatformMode.KICK)
+                            }
+                        },
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Text(
+                                text = "Kick",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (platform == PlatformMode.KICK) Color.Black
+                                else MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = activity.getString(
+                                    if (platform == PlatformMode.KICK) R.string.accounts_platform_active
+                                    else R.string.accounts_platform_switch
+                                ),
+                                fontSize = 12.sp,
+                                color = if (platform == PlatformMode.KICK) Color.Black.copy(alpha = 0.75f)
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(14.dp))
+
+                if (platform == PlatformMode.KICK) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (!kickAvatar.isNullOrBlank()) {
+                                    AsyncImage(
+                                        model = kickAvatar,
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.size(40.dp).clip(CircleShape),
+                                    )
+                                } else {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.size(40.dp).clip(CircleShape)
+                                            .background(Color(0xFF53FC18).copy(alpha = 0.25f)),
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.baseline_person_black_24),
+                                            contentDescription = null,
+                                            tint = Color(0xFF53FC18),
+                                            modifier = Modifier.size(22.dp),
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = kickUsername ?: activity.getString(
+                                            if (kickLoggedIn) R.string.kick_account else R.string.kick_not_logged_in
+                                        ),
+                                        fontSize = 15.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = activity.getString(R.string.kick_following_count, kickFollowsCount),
+                                        fontSize = 12.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            if (kickLoggedIn) {
+                                OutlinedButton(
+                                    onClick = {
+                                        kickTokenStore.clear()
+                                        kickLoggedIn = false
+                                        kickUsername = null
+                                        kickAvatar = null
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(14.dp),
+                                ) {
+                                    Text(activity.getString(R.string.kick_logout))
+                                }
+                            } else {
+                                Button(
+                                    onClick = {
+                                        if (KickOAuthConfig.isLoginConfigured) {
+                                            dismiss()
+                                            onKickLogin()
+                                        } else {
+                                            Toast.makeText(
+                                                activity,
+                                                R.string.kick_login_not_configured,
+                                                Toast.LENGTH_LONG,
+                                            ).show()
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(14.dp),
+                                ) {
+                                    Text(activity.getString(R.string.kick_login))
+                                }
+                            }
+                        }
+                    }
+                } else if (accounts.isEmpty() && !guestActive) {
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                         shape = RoundedCornerShape(16.dp),

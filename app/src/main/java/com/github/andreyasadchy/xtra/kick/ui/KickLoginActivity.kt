@@ -146,6 +146,19 @@ class KickLoginActivity : ComponentActivity() {
                     scopes = tokens.scope ?: oauthPrefs.getString(KEY_SCOPES, null)
                     expiresAtMs = System.currentTimeMillis() + (tokens.expiresIn ?: 7200L) * 1000L
                 }
+                // Best-effort identity for the Accounts sheet Kick card; a
+                // failure here must not fail an otherwise successful login.
+                runCatching {
+                    val me = withContext(Dispatchers.IO) { authRepository.getCurrentUser(access) }
+                    val user = me.data.firstOrNull()
+                    if (user != null) {
+                        KickTokenStore(this@KickLoginActivity).apply {
+                            username = user.name
+                            channelSlug = user.channelSlug
+                            profilePicture = user.profilePicture
+                        }
+                    }
+                }
                 oauthPrefs.edit().remove(KEY_VERIFIER).remove(KEY_STATE).apply()
                 setResult(RESULT_OK)
             } catch (e: Exception) {

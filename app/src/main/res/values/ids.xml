@@ -34,5 +34,4 @@
     <item name="tvPipOfflineOverlay" type="id" />
     <item name="tvAppliedTextScale" type="id" />
     <item name="tvCardViewsCache" type="id" />
-    <item name="kickNav" type="id" />
 </resources>

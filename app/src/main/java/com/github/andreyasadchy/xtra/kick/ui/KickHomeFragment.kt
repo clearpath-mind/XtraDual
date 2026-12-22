@@ -20,9 +20,8 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 
 /**
  * Kick-mode home inside MainActivity's NavHost (kick_nav_graph).
- * Hosts the same KickHomeScreen previously shown by the standalone
- * KickActivity, with an auth-refresh tick so login state/follows re-read
- * on resume.
+ * Hosts KickHomeScreen with an auth-refresh tick so login state/follows
+ * re-read on resume.
  */
 class KickHomeFragment : Fragment() {
     private var authRefresh by mutableStateOf(0)

@@ -31,6 +31,15 @@ class KickTokenStore(context: Context) {
     var scopes: String?
         get() = getString(KEY_SCOPES)
         set(value) = putString(KEY_SCOPES, value)
+    var username: String?
+        get() = getString(KEY_USERNAME)
+        set(value) = putString(KEY_USERNAME, value)
+    var channelSlug: String?
+        get() = getString(KEY_SLUG)
+        set(value) = putString(KEY_SLUG, value)
+    var profilePicture: String?
+        get() = getString(KEY_AVATAR)
+        set(value) = putString(KEY_AVATAR, value)
     var expiresAtMs: Long
         get() = prefs.getLong(KEY_EXPIRES_AT, 0L)
         set(value) = prefs.edit().putLong(KEY_EXPIRES_AT, value).apply()
@@ -98,5 +107,8 @@ class KickTokenStore(context: Context) {
         const val KEY_TYPE = "token_type"
         const val KEY_SCOPES = "scopes"
         const val KEY_EXPIRES_AT = "expires_at_ms"
+        const val KEY_USERNAME = "username"
+        const val KEY_SLUG = "channel_slug"
+        const val KEY_AVATAR = "profile_picture"
     }
 }
