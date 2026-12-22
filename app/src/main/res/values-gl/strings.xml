@@ -218,6 +218,8 @@
     <string name="irc_msgid_announcement">Anuncio</string>
     <string name="add_bookmark">Engadir marcador</string>
     <string name="show_vod_time_left">Amosar o tempo restante nos VODs gardados</string>
+    <string name="show_videos_continue_watching">Amosar «Seguir vendo» en Vídeos</string>
+    <string name="show_videos_continue_watching_summary">Amosa unha fila horizontal cos VODs en curso na parte superior de Seguindo › Vídeos</string>
     <string name="vod_time_left">Elimínase automaticamente en %s</string>
     <string name="vod_ignore_user">Ignorar a eliminación automática para este usuario</string>
     <string name="bookmarks">Marcadores</string>

@@ -218,6 +218,8 @@
     <string name="irc_msgid_announcement">Ankündigung</string>
     <string name="add_bookmark">Lesezeichen hinzufügen</string>
     <string name="show_vod_time_left">Verbleibende Zeit bei gespeicherten VODs anzeigen</string>
+    <string name="show_videos_continue_watching">„Weiterschauen“ unter Videos anzeigen</string>
+    <string name="show_videos_continue_watching_summary">Zeigt eine horizontale Reihe begonnener VODs ganz oben unter Folge ich › Videos</string>
     <string name="vod_time_left">Wird automatisch gelöscht in %s</string>
     <string name="vod_ignore_user">Automatisches Löschen für diesen Benutzer ignorieren</string>
     <string name="bookmarks">Lesezeichen</string>

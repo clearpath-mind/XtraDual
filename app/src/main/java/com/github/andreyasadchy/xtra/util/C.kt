@@ -171,6 +171,7 @@ object C {
     const val UI_TAGS = "ui_tags"
     const val UI_SCROLL_TOP = "ui_scrolltop"
     const val UI_BOOKMARK_TIME_LEFT = "ui_bookmark_time_left"
+    const val UI_VIDEOS_CONTINUE_WATCHING = "ui_videos_continue_watching"
     const val UI_DEFAULT_PAGE = "ui_default_page"
     const val UI_NAVIGATION_TABS = "ui_navigation_tabs"
     const val UI_NAVIGATION_TAB_LIST = "ui_navigation_tab_list"

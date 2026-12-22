@@ -278,7 +278,7 @@ abstract class MaterialPreferenceFragment : PreferenceFragmentCompat() {
             // mobile-only UI display toggles (kept clean on TV; TV has its own customization screen)
             "compactStreamsV2", "ui_rounduserimage", "ui_truncateviewcount", "ui_uptime", "ui_stream_language",
             "ui_tags", "ui_broadcasterscount", "ui_followpager", "ui_savedpager", "ui_gamepager",
-            "ui_bookmark_time_left", "ui_store_recent_searches",
+            "ui_bookmark_time_left", "ui_videos_continue_watching", "ui_store_recent_searches",
         )
     }
 }

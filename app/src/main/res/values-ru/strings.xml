@@ -218,6 +218,8 @@
     <string name="irc_msgid_announcement">Объявление</string>
     <string name="add_bookmark">Добавить в закладки</string>
     <string name="show_vod_time_left">Показывать оставшееся время в видео из закладок</string>
+    <string name="show_videos_continue_watching">Показывать «Продолжить просмотр» в Видео</string>
+    <string name="show_videos_continue_watching_summary">Отображает горизонтальный ряд начатых VOD вверху раздела Отслеживания › Видео</string>
     <string name="vod_time_left">Автоудаление через %s</string>
     <string name="vod_ignore_user">Пропуск автоудаления для этого пользователя</string>
     <string name="bookmarks">Закладки</string>

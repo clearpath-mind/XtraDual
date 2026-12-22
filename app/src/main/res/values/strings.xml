@@ -238,6 +238,8 @@
     <string name="irc_msgid_announcement">Announcement</string>
     <string name="add_bookmark">Add bookmark</string>
     <string name="show_vod_time_left">Show time left on bookmarked VODs</string>
+    <string name="show_videos_continue_watching">Show \"Continue watching\" in Videos</string>
+    <string name="show_videos_continue_watching_summary">Display a horizontal row of in-progress VODs at the top of Following › Videos</string>
     <string name="vod_time_left">Auto-deleted in %s</string>
     <string name="vod_ignore_user">Ignore auto-deletion for this user</string>
     <string name="bookmarks">Bookmarks</string>

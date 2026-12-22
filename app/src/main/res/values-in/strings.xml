@@ -217,6 +217,8 @@
     <string name="irc_msgid_announcement">Pengumuman</string>
     <string name="add_bookmark">Tambahkan bookmark</string>
     <string name="show_vod_time_left">Tampilkan waktu yang tersisa di vod yang di-bookmark</string>
+    <string name="show_videos_continue_watching">Tampilkan \"Lanjutkan menonton\" di Video</string>
+    <string name="show_videos_continue_watching_summary">Menampilkan baris horizontal VOD yang sedang ditonton di bagian atas Mengikuti › Video</string>
     <string name="vod_time_left">Hapus otomatis %s</string>
     <string name="vod_ignore_user">Abaikan penghapusan otomatis untuk pengguna ini</string>
     <string name="bookmarks">Bookmarks</string>

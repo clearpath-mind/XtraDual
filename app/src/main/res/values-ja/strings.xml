@@ -218,6 +218,8 @@
     <string name="irc_msgid_announcement">お知らせ</string>
     <string name="add_bookmark">ブックマークを追加</string>
     <string name="show_vod_time_left">ブックマークした VOD の削除時間の表示</string>
+    <string name="show_videos_continue_watching">動画に「続きを見る」を表示</string>
+    <string name="show_videos_continue_watching_summary">フォロー中 › 動画の上部に視聴途中の VOD を横並びで表示します</string>
     <string name="vod_time_left">%s後に自動削除されます</string>
     <string name="vod_ignore_user">このユーザーの自動削除を無視</string>
     <string name="bookmarks">ブックマーク</string>

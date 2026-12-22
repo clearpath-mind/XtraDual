@@ -218,6 +218,8 @@
     <string name="irc_msgid_announcement">Annuncio</string>
     <string name="add_bookmark">Aggiungi segnalibro</string>
     <string name="show_vod_time_left">Mostra tempo rimasto su vod contrassegnati</string>
+    <string name="show_videos_continue_watching">Mostra «Continua a guardare» in Video</string>
+    <string name="show_videos_continue_watching_summary">Mostra una riga orizzontale di VOD in corso in cima a Seguiti › Video</string>
     <string name="vod_time_left">Cancellazione automatica in %s</string>
     <string name="vod_ignore_user">Ignora la cancellazione automatica per questo utente</string>
     <string name="bookmarks">Segnalibri</string>

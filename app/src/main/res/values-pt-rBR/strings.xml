@@ -218,6 +218,8 @@
     <string name="irc_msgid_announcement">Anúncio</string>
     <string name="add_bookmark">Adicionar ao marcardores</string>
     <string name="show_vod_time_left">Mostrar tempo marcado deixado em vods</string>
+    <string name="show_videos_continue_watching">Mostrar \"Continuar assistindo\" em Vídeos</string>
+    <string name="show_videos_continue_watching_summary">Exibe uma linha horizontal de VODs em andamento no topo de Seguindo › Vídeos</string>
     <string name="vod_time_left">Auto excluído em %s</string>
     <string name="vod_ignore_user">Ignore a exclusão automática para este usuário</string>
     <string name="bookmarks">Marcadores</string>

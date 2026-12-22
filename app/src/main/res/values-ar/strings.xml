@@ -218,6 +218,8 @@
     <string name="irc_msgid_announcement">Announcement</string>
     <string name="add_bookmark">Add bookmark</string>
     <string name="show_vod_time_left">Show time left on bookmarked vods</string>
+    <string name="show_videos_continue_watching">عرض «متابعة المشاهدة» في الفيديوهات</string>
+    <string name="show_videos_continue_watching_summary">يعرض صفًا أفقيًا من تسجيلات VOD قيد المشاهدة أعلى المُتابَعين › الفيديوهات</string>
     <string name="vod_time_left">Auto deleted in %s</string>
     <string name="vod_ignore_user">Ignore auto deletion for this user</string>
     <string name="bookmarks">Bookmarks</string>

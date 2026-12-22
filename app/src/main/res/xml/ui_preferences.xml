@@ -194,6 +194,14 @@
         app:singleLineTitle="false" />
 
     <SwitchPreferenceCompat
+        android:defaultValue="false"
+        android:key="ui_videos_continue_watching"
+        android:summary="@string/show_videos_continue_watching_summary"
+        android:title="@string/show_videos_continue_watching"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false" />
+
+    <SwitchPreferenceCompat
         android:defaultValue="true"
         android:key="ui_store_recent_searches"
         android:title="@string/store_recent_searches"

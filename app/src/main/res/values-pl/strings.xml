@@ -218,6 +218,8 @@
     <string name="irc_msgid_announcement">Ogłoszenie</string>
     <string name="add_bookmark">Dodaj zakładkę</string>
     <string name="show_vod_time_left">Pokazuj pozostały czas zapisanych VOD</string>
+    <string name="show_videos_continue_watching">Pokazuj „Kontynuuj oglądanie” w Wideo</string>
+    <string name="show_videos_continue_watching_summary">Wyświetla poziomy rząd rozpoczętych VOD na górze Obserwowane › Wideo</string>
     <string name="vod_time_left">Automatyczne usunięcie za %s</string>
     <string name="vod_ignore_user">Ignoruj automatyczne usuwanie dla tego użytkownika</string>
     <string name="bookmarks">Zakładki</string>

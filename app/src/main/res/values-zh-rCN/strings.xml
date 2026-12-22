@@ -218,6 +218,8 @@
     <string name="irc_msgid_announcement">公告</string>
     <string name="add_bookmark">加入书签</string>
     <string name="show_vod_time_left">在加入书签的 VOD 中显示剩余时间</string>
+    <string name="show_videos_continue_watching">在视频中显示“继续观看”</string>
+    <string name="show_videos_continue_watching_summary">在关注 › 视频顶部以横向列表显示尚未看完的 VOD</string>
     <string name="vod_time_left">在 %s 内自动删除</string>
     <string name="vod_ignore_user">忽略该用户的自动删除</string>
     <string name="bookmarks">书签</string>
