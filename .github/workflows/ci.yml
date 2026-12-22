@@ -34,7 +34,7 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
-          cache-provider: 'gradle'
+          cache-provider: 'enhanced'
       - name: Unit tests
         run: ./gradlew testDebugUnitTest --build-cache --stacktrace
 
@@ -51,7 +51,7 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
-          cache-provider: 'gradle'
+          cache-provider: 'enhanced'
       - name: Debug + release APKs
         env:
           KICK_CLIENT_ID: ${{ secrets.KICK_CLIENT_ID }}
