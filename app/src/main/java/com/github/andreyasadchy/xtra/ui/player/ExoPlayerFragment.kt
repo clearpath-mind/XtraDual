@@ -1062,6 +1062,9 @@ class ExoPlayerFragment : PlayerFragment() {
     }
 
     override fun close(deleteStates: Boolean) {
+        if (deleteStates) {
+            playbackService?.markShuttingDown()
+        }
         playbackService?.pause()
         playbackService?.stop()
         if (deleteStates) {
@@ -1080,7 +1083,7 @@ class ExoPlayerFragment : PlayerFragment() {
             binding.secondaryPlayerSurface.visibility = View.GONE
             binding.adHideOverlay.visibility = View.GONE
         }
-        serviceConnection?.let { requireContext().unbindService(it) }
+        serviceConnection?.let { runCatching { requireContext().unbindService(it) } }
         serviceConnection = null
         playbackService?.releaseNow()
         playbackService?.stopSelf()
@@ -1103,7 +1106,7 @@ class ExoPlayerFragment : PlayerFragment() {
             playerListener?.let { (playbackService?.secondaryPlayer ?: playbackService?.player)?.removeListener(it) }
             playerListener = null
             playbackService?.serviceListener = null
-            serviceConnection?.let { requireContext().unbindService(it) }
+            serviceConnection?.let { runCatching { requireContext().unbindService(it) } }
             serviceConnection = null
             playbackService = null
         }
@@ -1121,12 +1124,12 @@ class ExoPlayerFragment : PlayerFragment() {
             binding.playerControls.root.removeCallbacks(updateProgressAction)
             return
         }
+        val isInPIPMode = resolveIsInPipOnStop()
+        if (dismissPlayerIfPipClosed(isInPIPMode)) {
+            binding.playerControls.root.removeCallbacks(updateProgressAction)
+            return
+        }
         if (playbackService != null) {
-            val isInPIPMode = when {
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> requireActivity().isInPictureInPictureMode
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O -> !useController && isMaximized
-                else -> false
-            }
             playbackService?.stop(isInPIPMode)
             playbackService?.setSleepTimer((activity as? MainActivity)?.getSleepTimerTimeLeft() ?: 0)
             playbackService?.setStopServiceTimer(true)
@@ -1135,7 +1138,7 @@ class ExoPlayerFragment : PlayerFragment() {
         playerListener?.let { (playbackService?.secondaryPlayer ?: playbackService?.player)?.removeListener(it) }
         playerListener = null
         playbackService?.serviceListener = null
-        serviceConnection?.let { requireContext().unbindService(it) }
+        serviceConnection?.let { runCatching { requireContext().unbindService(it) } }
         serviceConnection = null
     }
 

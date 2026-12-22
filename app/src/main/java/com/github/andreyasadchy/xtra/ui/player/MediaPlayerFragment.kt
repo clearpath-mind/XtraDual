@@ -418,18 +418,25 @@ class MediaPlayerFragment : PlayerFragment() {
     }
 
     override fun close(deleteStates: Boolean) {
+        if (deleteStates) {
+            playbackService?.markShuttingDown()
+        }
         playbackService?.player?.pause()
         playbackService?.updatePlayingState()
-        updatePlayingState()
+        if (view != null) {
+            updatePlayingState()
+        }
         playbackService?.player?.stop()
         if (deleteStates) {
             viewModel.deletePlaybackStates()
         }
         playbackService?.playerListener = null
-        surfaceHolderCallback?.let { binding.playerSurface.holder.removeCallback(it) }
+        if (view != null) {
+            surfaceHolderCallback?.let { binding.playerSurface.holder.removeCallback(it) }
+        }
         surfaceHolderCallback = null
         playbackService?.serviceListener = null
-        serviceConnection?.let { requireContext().unbindService(it) }
+        serviceConnection?.let { runCatching { requireContext().unbindService(it) } }
         serviceConnection = null
         playbackService?.stopSelf()
         playbackService = null
@@ -444,12 +451,12 @@ class MediaPlayerFragment : PlayerFragment() {
 
     override fun onStop() {
         super.onStop()
+        val isInPIPMode = resolveIsInPipOnStop()
+        if (dismissPlayerIfPipClosed(isInPIPMode)) {
+            binding.playerControls.root.removeCallbacks(updateProgressAction)
+            return
+        }
         if (playbackService != null) {
-            val isInPIPMode = when {
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> requireActivity().isInPictureInPictureMode
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O -> !useController && isMaximized
-                else -> false
-            }
             playbackService?.stop(isInPIPMode)
             playbackService?.setSleepTimer((activity as? MainActivity)?.getSleepTimerTimeLeft() ?: 0)
             playbackService?.setStopServiceTimer(true)
@@ -459,7 +466,7 @@ class MediaPlayerFragment : PlayerFragment() {
         surfaceHolderCallback?.let { binding.playerSurface.holder.removeCallback(it) }
         surfaceHolderCallback = null
         playbackService?.serviceListener = null
-        serviceConnection?.let { requireContext().unbindService(it) }
+        serviceConnection?.let { runCatching { requireContext().unbindService(it) } }
         serviceConnection = null
     }
 

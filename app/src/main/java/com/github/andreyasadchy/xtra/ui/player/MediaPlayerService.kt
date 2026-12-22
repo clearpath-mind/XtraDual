@@ -1929,6 +1929,12 @@ class MediaPlayerService : BasePlaybackService() {
         }
     }
 
+    /** Marks the service as closing so subsequent pause callbacks cannot re-insert a stale PlaybackState row. */
+    fun markShuttingDown() {
+        shuttingDown = true
+        cancelPendingStateSave()
+    }
+
     fun updatePlayingState() {
         updatePlaybackState()
         updateNotification()

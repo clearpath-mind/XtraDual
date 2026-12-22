@@ -11644,6 +11644,52 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         applyPictureInPictureParams(playing = playing)
     }
 
+    private var isCurrentlyInPip = false
+    private var pipExitedWhilePausedAtMs = 0L
+    private var closedOnPipDismiss = false
+
+    protected fun resolveIsInPipOnStop(): Boolean {
+        val act = activity ?: return isCurrentlyInPip
+        val systemPip = when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> act.isInPictureInPictureMode
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O -> !useController && isMaximized
+            else -> false
+        }
+        val recentPausedExit = pipExitedWhilePausedAtMs > 0L &&
+            (android.os.SystemClock.elapsedRealtime() - pipExitedWhilePausedAtMs) <= PIP_EXIT_STOP_WINDOW_MS
+        return systemPip || isCurrentlyInPip || recentPausedExit
+    }
+
+    protected fun dismissPlayerIfPipClosed(isInPIPMode: Boolean): Boolean {
+        if (closedOnPipDismiss) return true
+        val act = activity ?: return false
+        val ctx = context ?: return false
+        val powerManager = ctx.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+        val isInteractive = powerManager?.isInteractive ?: true
+        val keepAudioOnPipClosed = ctx.prefs().getBoolean(C.PLAYER_BACKGROUND_AUDIO_PIP_CLOSED, false)
+        if (!shouldClosePlayerOnPipDismiss(
+                isTv = isTv,
+                isInPipMode = isInPIPMode,
+                isInteractive = isInteractive,
+                isChangingConfigurations = act.isChangingConfigurations,
+                isCasting = isCasting,
+                keepAudioOnPipClosed = keepAudioOnPipClosed,
+            )
+        ) {
+            return false
+        }
+        closedOnPipDismiss = true
+        isCurrentlyInPip = false
+        pipExitedWhilePausedAtMs = 0L
+        if (_binding != null) {
+            showStatusBar()
+        }
+        act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        close(deleteStates = true)
+        (act as? MainActivity)?.closePlayer()
+        return true
+    }
+
     override fun onResume() {
         super.onResume()
         val isInPIPMode = when {
@@ -11652,20 +11698,27 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
             else -> false
         }
         if (isInPIPMode) {
+            isCurrentlyInPip = true
+            pipExitedWhilePausedAtMs = 0L
             if (isPortrait) {
                 binding.chatLayout.visibility = View.GONE
             } else {
                 hideChatLayout()
             }
             useController = false
-        } else if (isTv && _binding != null && isMaximized) {
-            binding.dragView.post {
-                if (view != null && isAdded && !isRemoving && isMaximized && activity?.hasWindowFocus() == true) {
-                    restoreTvFocusIfLost()
+        } else {
+            isCurrentlyInPip = false
+            pipExitedWhilePausedAtMs = 0L
+            closedOnPipDismiss = false
+            if (isTv && _binding != null && isMaximized) {
+                binding.dragView.post {
+                    if (view != null && isAdded && !isRemoving && isMaximized && activity?.hasWindowFocus() == true) {
+                        restoreTvFocusIfLost()
+                    }
                 }
+            } else if (!isTv && _binding != null) {
+                syncMobileSeekButtonsVisibility()
             }
-        } else if (!isTv && _binding != null) {
-            syncMobileSeekButtonsVisibility()
         }
     }
 
@@ -11708,6 +11761,26 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
     }
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean) {
+        if (isInPictureInPictureMode) {
+            isCurrentlyInPip = true
+            pipExitedWhilePausedAtMs = 0L
+            closedOnPipDismiss = false
+        } else {
+            val wasInPip = isCurrentlyInPip
+            isCurrentlyInPip = false
+            if (wasInPip && !closedOnPipDismiss && !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                if (lifecycle.currentState == Lifecycle.State.CREATED) {
+                    if (dismissPlayerIfPipClosed(isInPIPMode = true)) {
+                        return
+                    }
+                } else {
+                    pipExitedWhilePausedAtMs = android.os.SystemClock.elapsedRealtime()
+                }
+            }
+        }
+        if (closedOnPipDismiss || _binding == null) {
+            return
+        }
         with(binding) {
             if (isInPictureInPictureMode) {
                 if (tvStatsFreeMoving) {
@@ -13196,6 +13269,29 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         ): Boolean {
             if (durationMs <= 0L || stepMs <= 0L) return false
             return currentPosMs + stepMs >= durationMs - LIVE_EDGE_MS
+        }
+
+        internal const val PIP_EXIT_STOP_WINDOW_MS = 1_500L
+
+        /**
+         * Mobile: close the player completely when the user dismisses Picture-in-Picture (screen on, not casting,
+         * not rotating, and "Background audio when PiP is closed" disabled) so reopening the app never shows a
+         * stale paused stream.
+         */
+        internal fun shouldClosePlayerOnPipDismiss(
+            isTv: Boolean,
+            isInPipMode: Boolean,
+            isInteractive: Boolean,
+            isChangingConfigurations: Boolean,
+            isCasting: Boolean,
+            keepAudioOnPipClosed: Boolean,
+        ): Boolean {
+            return !isTv &&
+                isInPipMode &&
+                isInteractive &&
+                !isChangingConfigurations &&
+                !isCasting &&
+                !keepAudioOnPipClosed
         }
     }
 }

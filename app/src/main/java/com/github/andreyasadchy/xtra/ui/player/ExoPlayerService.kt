@@ -6348,6 +6348,12 @@ class ExoPlayerService : BasePlaybackService() {
         }
     }
 
+    /** Marks the service as closing so subsequent pause callbacks cannot re-insert a stale PlaybackState row. */
+    fun markShuttingDown() {
+        shuttingDown = true
+        cancelPendingStateSave()
+    }
+
     /** TV: the "Continue watching" row of the home, kept up to date while the video plays and when it stops. */
     private fun saveTvResume(id: Long, position: Long) {
         com.github.andreyasadchy.xtra.ui.tv.TvResumeHistory.save(
