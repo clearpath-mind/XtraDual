@@ -167,6 +167,7 @@ dependencies {
 
     implementation(libs.coroutines)
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20261213") // real org.json for JVM tests (android.jar stub throws)
 }
 
 apollo {

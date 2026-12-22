@@ -1,8 +1,8 @@
 name: Build and TV UI test
 
 on:
-  push:
-    branches-ignore: [ master ]
+  # Manual only: push builds are covered by the CI workflow; this TV emulator
+  # scenario is expensive and upstream ran it on every non-master branch.
   workflow_dispatch:
     inputs:
       steps:

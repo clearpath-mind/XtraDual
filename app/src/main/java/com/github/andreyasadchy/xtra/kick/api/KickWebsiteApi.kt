@@ -1,0 +1,165 @@
+package com.github.andreyasadchy.xtra.kick.api
+
+import com.github.andreyasadchy.xtra.kick.model.KickChannelResponse
+import com.github.andreyasadchy.xtra.kick.model.KickLivestreamsResponse
+import com.github.andreyasadchy.xtra.kick.model.KickMessagesData
+import com.github.andreyasadchy.xtra.kick.model.KickMessagesEnvelope
+import com.github.andreyasadchy.xtra.kick.model.KickSubcategoriesResponse
+import com.github.andreyasadchy.xtra.kick.model.KickSubcategory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.addJsonObject
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.IOException
+import java.net.URLEncoder
+
+/**
+ * Slim port of the Kick website endpoints used by Xtra-Kick's KickRepository:
+ * channel (+ signed playback_url), livestream listing, subcategories and
+ * recent chat history, plus the anonymous Centrifugo realtime negotiation
+ * endpoints (web.kick.com). All calls are unauthenticated.
+ *
+ * NOTE: `playback_url` values returned here are signed HLS URLs — treat them
+ * as credentials: never log, persist or share them.
+ */
+class KickWebsiteApi(
+    private val okHttpClient: OkHttpClient,
+    private val json: Json,
+) {
+    suspend fun getChannel(slug: String): KickChannelResponse {
+        val raw = getRaw("https://kick.com/api/v2/channels/${urlEncode(slug.trim())}")
+        return json.decodeFromString(raw)
+    }
+
+    suspend fun getLivestreams(
+        page: Int,
+        limit: Int,
+        sort: String? = null,
+        subcategory: String? = null,
+    ): KickLivestreamsResponse {
+        val query = buildMap {
+            put("page", page.toString())
+            put("limit", limit.toString())
+            sort?.takeIf { it.isNotBlank() }?.let { put("sort", it) }
+            subcategory?.takeIf { it.isNotBlank() }?.let { put("subcategory", it) }
+        }
+        val raw = getRaw("https://kick.com/stream/livestreams/en${encodeQuery(query)}")
+        return json.decodeFromString(raw)
+    }
+
+    suspend fun getSubcategories(page: Int, limit: Int): KickSubcategoriesResponse {
+        val raw = getRaw(
+            "https://kick.com/api/v1/subcategories${encodeQuery(mapOf("page" to page.toString(), "limit" to limit.toString()))}"
+        )
+        return json.decodeFromString(raw)
+    }
+
+    suspend fun getSubcategory(slug: String): KickSubcategory? {
+        val normalized = slug.trim()
+        if (normalized.isBlank()) return null
+        return runCatching {
+            val raw = getRaw("https://kick.com/api/v1/subcategories/${urlEncode(normalized)}")
+            json.decodeFromString<KickSubcategory>(raw)
+        }.getOrNull()
+    }
+
+    suspend fun getRecentMessages(channelId: String): KickMessagesData {
+        val raw = getRaw("https://kick.com/api/v2/channels/${urlEncode(channelId.trim())}/messages")
+        return runCatching { json.decodeFromString<KickMessagesEnvelope>(raw).data }
+            .getOrNull()
+            ?: json.decodeFromString<KickMessagesData>(raw)
+    }
+
+    /**
+     * Negotiates a Centrifugo connection URL for a channel chat.
+     * Returns null on any failure; callers fall back to the default region URL.
+     */
+    suspend fun fetchRealtimeConnectionUrl(channelId: Long, clientId: String): String? = runCatching {
+        val body = realtimeClientBody(clientId).toString()
+        val raw = postJson(
+            "https://web.kick.com/api/v1/realtime/channels/$channelId/chat/connection",
+            body,
+        )
+        val connections = json.parseToJsonElement(raw).jsonObject["data"]
+            ?.jsonObject?.get("connections")?.jsonArray
+        connections?.firstOrNull()
+            ?.jsonObject?.get("credentials")?.jsonObject?.get("url")?.jsonPrimitive?.contentOrNull
+    }.getOrNull()
+
+    /** Anonymous guest JWT for the Centrifugo socket (45 min lifetime). */
+    suspend fun fetchRealtimeGuestToken(clientId: String): String? = runCatching {
+        val body = buildJsonObject { put("client_id", clientId) }.toString()
+        val raw = postJson("https://web.kick.com/api/v1/realtime/auth/connection", body)
+        json.parseToJsonElement(raw).jsonObject["data"]
+            ?.jsonObject?.get("token")?.jsonPrimitive?.contentOrNull
+    }.getOrNull()
+
+    private fun realtimeClientBody(clientId: String) = buildJsonObject {
+        put("client", buildJsonObject {
+            put("id", clientId)
+            put("type", "web")
+        })
+        put("capabilities", buildJsonObject {
+            putJsonArray("accepted_providers") {
+                addJsonObject { put("provider", "centrifugo") }
+                addJsonObject { put("provider", "pusher") }
+            }
+        })
+    }
+
+    private suspend fun getRaw(url: String): String = withContext(Dispatchers.IO) {
+        val request = Request.Builder()
+            .url(url)
+            .header("User-Agent", USER_AGENT)
+            .header("Accept", "application/json")
+            .build()
+        okHttpClient.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (!response.isSuccessful) throw IOException("Kick request failed (${response.code}) for $url")
+            body
+        }
+    }
+
+    private suspend fun postJson(url: String, body: String): String = withContext(Dispatchers.IO) {
+        val request = Request.Builder()
+            .url(url)
+            .header("User-Agent", USER_AGENT)
+            .header("Accept", "application/json")
+            .header("Origin", "https://kick.com")
+            .header("Referer", "https://kick.com/")
+            .post(body.toRequestBody("application/json".toMediaTypeOrNull()))
+            .build()
+        okHttpClient.newCall(request).execute().use { response ->
+            val text = response.body?.string().orEmpty()
+            if (!response.isSuccessful) throw IOException("Kick request failed (${response.code}) for $url")
+            text
+        }
+    }
+
+    private fun encodeQuery(query: Map<String, String>): String {
+        if (query.isEmpty()) return ""
+        return query.entries.joinToString(prefix = "?", separator = "&") { (k, v) ->
+            "${urlEncode(k)}=${urlEncode(v)}"
+        }
+    }
+
+    private fun urlEncode(value: String): String =
+        URLEncoder.encode(value, Charsets.UTF_8.name()).replace("+", "%20")
+
+    private companion object {
+        const val USER_AGENT =
+            "Mozilla/5.0 (Android) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Mobile Safari/537.36"
+    }
+}
