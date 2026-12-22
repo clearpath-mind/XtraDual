@@ -12,6 +12,27 @@ kotlin {
     jvmToolchain(21)
 }
 
+// Kick OAuth config: -P property > environment > root .env (git-ignored).
+// KICK_CLIENT_ID / KICK_OAUTH_BACKEND_HMAC_SECRET only have values for builds that
+// opt into Kick login (see .env.example; maintainer-hosted backend by default).
+// Never commit real secrets; the client_secret itself never ships in the APK,
+// it lives only on the OAuth backend.
+val kickDotEnv = rootProject.file(".env").takeIf { it.exists() }?.readLines()
+    ?.mapNotNull { line ->
+        val t = line.trim()
+        val d = t.indexOf('=')
+        if (d <= 0 || t.startsWith("#")) null else t.substring(0, d).trim() to t.substring(d + 1).trim().removeSurrounding("\"").removeSurrounding("'")
+    }?.toMap() ?: emptyMap()
+fun kickProp(name: String, default: String = ""): String =
+    ((project.findProperty(name) as String?)?.trim()?.takeIf { it.isNotEmpty() })
+        ?: System.getenv(name)?.trim()?.takeIf { it.isNotEmpty() }
+        ?: kickDotEnv[name]?.takeIf { it.isNotEmpty() }
+        ?: default
+fun kickBuildConfig(value: String): String = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+val kickClientId = kickBuildConfig(kickProp("KICK_CLIENT_ID"))
+val kickBackendUrl = kickBuildConfig(kickProp("KICK_OAUTH_BACKEND_BASE_URL", "https://kickauth.tiborlaszlo.ovh"))
+val kickBackendHmac = kickBuildConfig(kickProp("KICK_OAUTH_BACKEND_HMAC_SECRET"))
+
 android {
     signingConfigs {
         getByName("debug") {
@@ -25,12 +46,15 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        // own package: installs next to the original Xtra
-        applicationId = "com.github.razenfr.xtratv"
+        // XtraDual: own package, installs next to Xtra/XtraPlus without clashing
+        applicationId = "com.github.clearpathmind.xtradual"
         minSdk = 24
         targetSdk = 37
-        versionCode = 204
-        versionName = "1.4.29-tv"
+        versionCode = 1
+        versionName = "1.0.0-dual"
+        buildConfigField("String", "KICK_CLIENT_ID", kickClientId)
+        buildConfigField("String", "KICK_OAUTH_BACKEND_BASE_URL", kickBackendUrl)
+        buildConfigField("String", "KICK_OAUTH_BACKEND_HMAC_SECRET", kickBackendHmac)
         val releaseNotesFile = rootProject.file("docs/release-notes.md")
         val escapedReleaseNotes = (if (releaseNotesFile.isFile) releaseNotesFile.readText(Charsets.UTF_8) else "")
             .replace("\\", "\\\\")

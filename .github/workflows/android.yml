@@ -1,51 +1,45 @@
-name: Build
+name: CI
 
 on:
   push:
-    branches: [ master ]
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - name: Checkout sources
-      uses: actions/checkout@v7
-      with:
-        fetch-depth: 0
-        filter: blob:none
-    - name: Setup Java
-      uses: actions/setup-java@v6
-      with:
-        java-version: '21'
-        distribution: 'temurin'
-    - name: Setup Gradle
-      uses: gradle/actions/setup-gradle@v6
-      with:
-        cache-provider: 'basic'
-    - name: Build with Gradle
-      run: ./gradlew assembleRelease
-
-    - name: Upload a Build Artifact
-      uses: actions/upload-artifact@v7
-      with:
-        name: apk
-        path: app/build/outputs/apk/release/*.apk
-
-    - name: Generate release notes
-      run: git log refs/tags/latest..HEAD --oneline --decorate=no > notes.txt
-
-    - name: Update tag
-      run: |
-        git tag -f latest
-        git push -f origin tag latest
-
-    - name: Delete release
-      continue-on-error: true
-      env:
-        GH_TOKEN: ${{ github.token }}
-      run: gh release delete latest -y
-
-    - name: Create release
-      env:
-        GH_TOKEN: ${{ github.token }}
-      run: gh release create latest --title "Latest" --notes-file notes.txt --latest=true 'app/build/outputs/apk/release/*.apk'
+      - name: Checkout sources
+        uses: actions/checkout@v7
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: 'basic'
+      - name: Unit tests + debug APK
+        env:
+          KICK_CLIENT_ID: ${{ secrets.KICK_CLIENT_ID }}
+          KICK_OAUTH_BACKEND_BASE_URL: ${{ secrets.KICK_OAUTH_BACKEND_BASE_URL }}
+          KICK_OAUTH_BACKEND_HMAC_SECRET: ${{ secrets.KICK_OAUTH_BACKEND_HMAC_SECRET }}
+        run: ./gradlew testDebugUnitTest assembleDebug --stacktrace
+      - name: Release APK
+        env:
+          KICK_CLIENT_ID: ${{ secrets.KICK_CLIENT_ID }}
+          KICK_OAUTH_BACKEND_BASE_URL: ${{ secrets.KICK_OAUTH_BACKEND_BASE_URL }}
+          KICK_OAUTH_BACKEND_HMAC_SECRET: ${{ secrets.KICK_OAUTH_BACKEND_HMAC_SECRET }}
+        run: ./gradlew assembleRelease --stacktrace
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: XtraDual-debug
+          path: app/build/outputs/apk/debug/*.apk
+      - name: Upload release APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: XtraDual-release
+          path: app/build/outputs/apk/release/*.apk

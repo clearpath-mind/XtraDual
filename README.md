@@ -1,4 +1,6 @@
-# XtraPlus
+# XtraDual
+
+> **XtraDual** is a fork of [XtraPlus](https://github.com/razeNFR/XtraPlus) (Twitch, Android TV & Mobile) with a separate native **Kick** section being ported from [Xtra-Kick](https://github.com/tibor1234567895/Xtra-Kick): browse/search/categories, Media3 playback, Centrifugo live chat, and Kick OAuth login via the Xtra-Kick OAuth backend. Builds run in GitHub Actions (tests + debug/release APK artifacts); no local build is required. Kick login stays disabled until `KICK_CLIENT_ID` / `KICK_OAUTH_BACKEND_HMAC_SECRET` repo secrets are set (see `.env.example`). Licensed AGPL-3.0 like upstream — see `LICENSE`.
 
 <img src="docs/icon.png" align="left" width="110"/>
 
