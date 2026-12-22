@@ -38,7 +38,7 @@ class KickHomeFragment : Fragment() {
     ): View {
         return ComposeView(requireContext()).apply {
             setViewTreeLifecycleOwner(viewLifecycleOwner)
-            setViewTreeSavedStateRegistryOwner(viewLifecycleOwner)
+            setViewTreeSavedStateRegistryOwner(this@KickHomeFragment)
             setContent {
                 MaterialTheme(colorScheme = darkColorScheme()) {
                     Surface(modifier = Modifier.fillMaxSize()) {
