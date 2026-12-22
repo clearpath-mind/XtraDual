@@ -1,10 +1,15 @@
-# XtraPlus 1.4.29
+# XtraDual 1.1.0-dual
 
-### Bug Fixes (Mobile)
-- **Close Player Completely When Dismissing Picture-in-Picture (PiP)**:
-  - Dismissing the PiP window (tapping `×` or dragging it away) now fully closes the player and stops playback cleanly instead of leaving the stream open and paused when you reopen the app.
-  - Expanding PiP back to full screen, locking the screen during PiP, active Cast sessions, and the **"Background audio when PiP is closed"** setting continue to work as expected.
+XtraDual combines XtraPlus (Twitch, Android TV & Mobile) with native Kick support in one app.
+
+### Kick via Accounts (no tab)
+- Tap the account avatar and pick **Twitch** or **Kick** at the top of the Accounts sheet — the whole app switches platform, and your choice is remembered across launches.
+- Kick mode: live streams, categories, search, local follows with live notifications, Media3 player with live Centrifugo chat (send chat when logged in via Kick OAuth).
+- No Kick tab in the bottom navigation; Twitch mode is unchanged. Mobile only for now (TV Kick mode later).
+
+### Also in this release
+- New dual launcher icon: diagonal Twitch-purple / Kick-green split with a white play button.
+- Kick login captures your Kick username/avatar for the Accounts sheet (login needs the OAuth backend secrets configured — see `docs/KICK.md`).
 
 ### Install
-- **Direct APK**: Download the 1.4.29 APK below and install it over the previous version — your settings and account are kept.
-- **Android TV / Fire TV (Downloader app)**: Enter code **`8750269`** (or `aftv.news/8750269`) to always download the latest release automatically.
+- **Direct APK**: download the APK below and install it over the previous version — your settings and accounts are kept.
