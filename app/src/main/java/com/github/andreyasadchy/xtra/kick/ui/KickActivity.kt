@@ -25,6 +25,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -43,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -96,7 +99,7 @@ class KickActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun KickHomeScreen(authRefresh: Int, onLoginClick: () -> Unit) {
+internal fun KickHomeScreen(authRefresh: Int, onLoginClick: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val api = remember { KickWebsiteApi(OkHttpClient(), Json { ignoreUnknownKeys = true }) }
@@ -185,6 +188,17 @@ private fun KickHomeScreen(authRefresh: Int, onLoginClick: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text("Kick", style = MaterialTheme.typography.headlineSmall, color = KickGreen, fontWeight = FontWeight.Bold)
+            // Escape hatch in Kick mode: same Accounts sheet used on Twitch
+            // (platform selector lives there). No-op inside the standalone activity.
+            IconButton(onClick = {
+                (context as? com.github.andreyasadchy.xtra.ui.main.MainActivity)?.onAccountClicked()
+            }) {
+                Icon(
+                    painter = painterResource(R.drawable.baseline_person_black_24),
+                    contentDescription = context.getString(R.string.tv_accounts_title),
+                )
+            }
+            Spacer(Modifier.weight(1f))
             if (loggedIn) {
                 TextButton(onClick = {
                     tokenStore.clear()
