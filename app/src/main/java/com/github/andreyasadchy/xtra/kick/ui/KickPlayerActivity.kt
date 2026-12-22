@@ -52,10 +52,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import java.util.UUID
 
@@ -282,16 +279,14 @@ private fun KickPlayerScreen(
 private fun KickMessage.toUiMessage(): KickChatParser.KickChatMessage? {
     val text = content ?: message ?: this.text ?: body ?: return null
     val msgId = id ?: return null
-    val senderObj = runCatching { sender?.jsonObject }.getOrNull()
-    fun JsonObject?.str(name: String): String? = this?.get(name)?.jsonPrimitive?.contentOrNull
     return KickChatParser.KickChatMessage(
         id = msgId,
         chatroomId = chatroomId?.toString(),
         content = text,
         segments = KickChatParser.segmentize(text),
-        senderId = senderObj.str("id"),
-        senderUsername = senderObj.str("username") ?: senderObj.str("slug") ?: "",
-        senderSlug = senderObj.str("slug"),
+        senderId = sender?.id?.toString(),
+        senderUsername = sender?.username ?: sender?.slug ?: "",
+        senderSlug = sender?.slug,
         color = null,
         badgeLabels = emptyList(),
         createdAt = createdAt,

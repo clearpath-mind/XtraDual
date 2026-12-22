@@ -4950,7 +4950,7 @@ class MainActivity : AppCompatActivity() {
             setOnItemSelectedListener {
                 when (it.itemId) {
                     R.id.kickNav -> {
-                        startActivity(android.content.Intent(this, com.github.andreyasadchy.xtra.kick.ui.KickActivity::class.java))
+                        startActivity(android.content.Intent(this@MainActivity, com.github.andreyasadchy.xtra.kick.ui.KickActivity::class.java))
                         return@setOnItemSelectedListener false
                     }
                     R.id.tvNavAccount -> {
