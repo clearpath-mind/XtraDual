@@ -50,6 +50,8 @@ import com.github.andreyasadchy.xtra.R
 import com.github.andreyasadchy.xtra.kick.api.KickWebsiteApi
 import com.github.andreyasadchy.xtra.kick.auth.KickOAuthConfig
 import com.github.andreyasadchy.xtra.kick.auth.KickTokenStore
+import com.github.andreyasadchy.xtra.kick.follows.KickFollowStore
+import com.github.andreyasadchy.xtra.kick.follows.KickLiveCheckWorker
 import com.github.andreyasadchy.xtra.kick.model.KickLivestream
 import com.github.andreyasadchy.xtra.kick.model.KickSearchChannel
 import com.github.andreyasadchy.xtra.kick.model.KickSubcategory
@@ -68,6 +70,11 @@ private val KickGreen = Color(0xFF53FC18)
  */
 class KickActivity : ComponentActivity() {
     private var authRefresh by mutableStateOf(0)
+
+    override fun onResume() {
+        super.onResume()
+        authRefresh++
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -105,8 +112,11 @@ private fun KickHomeScreen(authRefresh: Int, onLoginClick: () -> Unit) {
     var openingSlug by remember { mutableStateOf<String?>(null) }
 
     val loggedIn = remember(authRefresh) { tokenStore.isLoggedIn }
+    val followStore = remember { KickFollowStore(context) }
+    val follows by remember(authRefresh) { mutableStateOf(followStore.getAll()) }
 
     LaunchedEffect(Unit) {
+        KickLiveCheckWorker.enqueue(context)
         runCatching { withContext(Dispatchers.IO) { api.getSubcategories(1, 20).data } }
             .onSuccess { categories = it }
     }
@@ -216,6 +226,24 @@ private fun KickHomeScreen(authRefresh: Int, onLoginClick: () -> Unit) {
                     searchChannels = null
                 }) {
                     Text(if (selectedCategory == label || selectedCategory == category.slug) "$label ●" else label)
+                }
+            }
+        }
+
+        if (follows.isNotEmpty()) {
+            Text(
+                context.getString(R.string.kick_following),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(start = 16.dp, top = 4.dp),
+            )
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(follows, key = { it.slug }) { follow ->
+                    TextButton(onClick = { openChannel(follow.slug) }) {
+                        Text("● ${follow.username ?: follow.slug}", color = KickGreen)
+                    }
                 }
             }
         }

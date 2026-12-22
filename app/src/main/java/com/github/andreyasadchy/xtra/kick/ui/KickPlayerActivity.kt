@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -44,6 +45,9 @@ import com.github.andreyasadchy.xtra.R
 import com.github.andreyasadchy.xtra.kick.api.KickOfficialApiClient
 import com.github.andreyasadchy.xtra.kick.api.KickWebsiteApi
 import com.github.andreyasadchy.xtra.kick.auth.KickTokenStore
+import com.github.andreyasadchy.xtra.kick.follows.KickFollow
+import com.github.andreyasadchy.xtra.kick.follows.KickFollowStore
+import com.github.andreyasadchy.xtra.kick.follows.KickLiveCheckWorker
 import com.github.andreyasadchy.xtra.kick.chat.KickCentrifugoChatWebSocket
 import com.github.andreyasadchy.xtra.kick.chat.KickChatParser
 import com.github.andreyasadchy.xtra.kick.model.KickMessage
@@ -123,10 +127,14 @@ private fun KickPlayerScreen(
     var loggedIn by remember { mutableStateOf(tokenStore.isLoggedIn) }
     val clientUuid = remember { UUID.randomUUID().toString() }
 
-    val player = remember(playbackUrl) {
+    val followStore = remember { KickFollowStore(context) }
+    var following by remember(slug) { mutableStateOf(followStore.isFollowing(slug)) }
+    var currentPlaybackUrl by remember { mutableStateOf(playbackUrl) }
+
+    val player = remember(currentPlaybackUrl) {
         ExoPlayer.Builder(context).build().apply {
-            if (playbackUrl.isNotBlank()) {
-                setMediaItem(MediaItem.fromUri(playbackUrl))
+            if (currentPlaybackUrl.isNotBlank()) {
+                setMediaItem(MediaItem.fromUri(currentPlaybackUrl))
                 prepare()
                 playWhenReady = true
             }
@@ -142,6 +150,8 @@ private fun KickPlayerScreen(
             channelId = (channel.id ?: channel.userId)?.toString().orEmpty()
             chatroomId = channel.chatroom?.id?.toString().orEmpty()
             broadcasterUserId = (channel.userId ?: channel.id)?.toString().orEmpty()
+            val freshUrl = channel.livestream?.playbackUrl ?: channel.playbackUrl
+            if (!freshUrl.isNullOrBlank()) currentPlaybackUrl = freshUrl
             val recentId = channel.id?.toString()
             if (!recentId.isNullOrBlank()) {
                 val recent = withContext(Dispatchers.IO) { websiteApi.getRecentMessages(recentId) }
@@ -225,13 +235,23 @@ private fun KickPlayerScreen(
             factory = { ctx -> PlayerView(ctx).apply { this.player = player } },
             modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
         )
-        Text(
-            text = listOf(title.takeIf { it.isNotBlank() }, slug).filterNotNull().joinToString(" • "),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            maxLines = 2,
-        )
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Text(
+                text = listOf(title.takeIf { it.isNotBlank() }, slug).filterNotNull().joinToString(" • "),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+                maxLines = 2,
+            )
+            TextButton(onClick = {
+                following = followStore.toggle(
+                    KickFollow(slug = slug, username = slug, addedAtMs = System.currentTimeMillis())
+                )
+                if (following) KickLiveCheckWorker.enqueue(context)
+            }) {
+                Text(if (following) "● ${context.getString(R.string.kick_following)}" else context.getString(R.string.kick_follow))
+            }
+        }
         HorizontalDivider()
         LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth()) {
             items(messages, key = { it.id }) { message ->
