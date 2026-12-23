@@ -193,9 +193,9 @@ class FollowedVideosDataSource(
 
     private fun parseHelixDuration(duration: String?): Int? {
         if (duration.isNullOrBlank()) return null
-        val hours = Regex("""(\d+)h""").find(duration)?.groupValues?.[1]?.toIntOrNull() ?: 0
-        val minutes = Regex("""(\d+)m""").find(duration)?.groupValues?.[1]?.toIntOrNull() ?: 0
-        val seconds = Regex("""(\d+)s""").find(duration)?.groupValues?.[1]?.toIntOrNull() ?: 0
+        val hours = Regex("""(\d+)h""").find(duration)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+        val minutes = Regex("""(\d+)m""").find(duration)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+        val seconds = Regex("""(\d+)s""").find(duration)?.groupValues?.get(1)?.toIntOrNull() ?: 0
         return (hours * 3600 + minutes * 60 + seconds).takeIf { it > 0 }
     }
 
