@@ -201,6 +201,40 @@ class KickChannelVideosPagingSource(
     override fun getRefreshKey(state: PagingState<Int, Video>): Int? = null
 }
 
+/**
+ * Recent past streams (VODs) across all locally followed Kick channels for the
+ * shared Following Videos screen. Fetches each followed channel's videos once
+ * and merges newest-first (local follow lists are personal in size).
+ */
+class KickFollowedVideosPagingSource(
+    context: Context,
+    private val api: KickWebsiteApi,
+) : PagingSource<Int, Video>() {
+    private val followStore = KickFollowStore(context.applicationContext)
+
+    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Video> {
+        return try {
+            val follows = followStore.getAll()
+            val videos = coroutineScope {
+                follows.map { follow ->
+                    async(Dispatchers.IO) {
+                        runCatching {
+                            api.getChannelVideos(follow.slug).map { item ->
+                                KickUiMapper.toVideo(item, follow.slug, follow.username, null)
+                            }
+                        }.getOrDefault(emptyList())
+                    }
+                }.awaitAll()
+            }.flatten().sortedByDescending { it.createdAt.orEmpty() }
+            LoadResult.Page(data = videos, prevKey = null, nextKey = null)
+        } catch (e: Exception) {
+            LoadResult.Error(e)
+        }
+    }
+
+    override fun getRefreshKey(state: PagingState<Int, Video>): Int? = null
+}
+
 /** Kick category search from website search results. */
 class KickSearchGamesPagingSource(
     private val api: KickWebsiteApi,

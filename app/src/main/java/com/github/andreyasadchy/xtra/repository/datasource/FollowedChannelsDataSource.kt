@@ -260,9 +260,11 @@ class FollowedChannelsDataSource(
         } else emptyList()
         // XtraDual: without an account GQL token (guest/local follows) the enrichment
         // above never runs, so live channels got no ring/badge. Fall back to Helix
-        // streams by login (works with client-id-only headers).
-        if (live.isEmpty()) {
-            live = try {
+        // streams by login (works with client-id-only headers) whenever no GQL live
+        // entry matches this page, and merge instead of replacing.
+        val liveIdsSoFar = live.mapNotNull { it.id }.toSet()
+        if (sorted.none { it.id != null && it.id in liveIdsSoFar }) {
+            val helixLive = try {
                 sorted.mapNotNull { it.login }.chunked(100).flatMap { chunk ->
                     helixRepository.getStreams(
                         networkLibrary = networkLibrary,
@@ -291,6 +293,7 @@ class FollowedChannelsDataSource(
             } catch (e: Exception) {
                 emptyList()
             }
+            live = live + helixLive.filter { it.id !in liveIdsSoFar }
         }
         liveIds = if (liveFirst) live.mapNotNull { it.id }.toSet() else emptySet()
         return mergeLiveAndSort(

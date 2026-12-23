@@ -117,8 +117,12 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
     fun selectMenuTab(key: String?): Boolean {
         val b = _binding ?: return false
         if (!isAdded) return false
-        val showVideosTab = !TwitchApiHelper.getGQLAccountHeaders(requireContext())[C.HEADER_TOKEN].isNullOrBlank()
-        if (key == "2" && !showVideosTab) return false
+        val showVideosTab = !TwitchApiHelper.getGQLAccountHeaders(requireContext())[C.HEADER_TOKEN].isNullOrBlank() ||
+            !TwitchApiHelper.getHelixHeaders(requireContext())[C.HEADER_TOKEN].isNullOrBlank()
+        val kickMode = com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
+            requireContext().prefs().getString(C.UI_PLATFORM_MODE, null)
+        ) == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK
+        if (key == "2" && !showVideosTab && !kickMode) return false
 
         if (isTv()) {
             val wantedPagerTabs = computeAvailableTvPagerTabs(enabledTabsList, showVideosTab)
@@ -362,7 +366,8 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
                     else -> false
                 }
             }
-            val showVideosTab = !TwitchApiHelper.getGQLAccountHeaders(requireContext())[C.HEADER_TOKEN].isNullOrBlank()
+            val showVideosTab = !TwitchApiHelper.getGQLAccountHeaders(requireContext())[C.HEADER_TOKEN].isNullOrBlank() ||
+                !TwitchApiHelper.getHelixHeaders(requireContext())[C.HEADER_TOKEN].isNullOrBlank()
             // XtraDual Kick mode: Following shows live streams + channels only (no games/videos yet).
             val kickMode = com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
                 requireContext().prefs().getString(C.UI_PLATFORM_MODE, null)
@@ -385,7 +390,7 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
                 val split = it.split(':')
                 val key = split[0]
                 val enabled = split[2] != "0"
-                if (enabled && (key != "2" || showVideosTab) && (!kickMode || key == "1" || key == "3")) key else null
+                if (enabled && (key != "2" || showVideosTab || kickMode) && (!kickMode || key == "1" || key == "3" || key == "2")) key else null
             }
             enabledTabsList = enabledTabs
             defaultTabKey = tabList.find { it.split(':')[1] != "0" }?.split(':')[0] ?: "1"
@@ -395,7 +400,7 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
                 standaloneTab = null
             }
             val requested = (requestedTab?.also { requestedTab = null } ?: standaloneTab)?.takeIf {
-                (it != "2" || showVideosTab) && (!kickMode || it == "1" || it == "3")
+                (it != "2" || showVideosTab || kickMode) && (!kickMode || it == "1" || it == "3" || it == "2")
             }
             standaloneTab = requested?.takeIf { it !in enabledTabs }
             val headerTabs = if (requested != null && requested !in enabledTabs) listOf(requested) else enabledTabs
@@ -440,7 +445,8 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
     override fun onResume() {
         super.onResume()
         val ctx = context ?: return
-        val showVideosTab = !TwitchApiHelper.getGQLAccountHeaders(ctx)[C.HEADER_TOKEN].isNullOrBlank()
+        val showVideosTab = !TwitchApiHelper.getGQLAccountHeaders(ctx)[C.HEADER_TOKEN].isNullOrBlank() ||
+            !TwitchApiHelper.getHelixHeaders(ctx)[C.HEADER_TOKEN].isNullOrBlank()
         val kickMode = com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
             ctx.prefs().getString(C.UI_PLATFORM_MODE, null)
         ) == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK
@@ -462,7 +468,7 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
             val split = it.split(':')
             val key = split[0]
             val enabled = split[2] != "0"
-            if (enabled && (key != "2" || showVideosTab) && (!kickMode || key == "1" || key == "3")) key else null
+            if (enabled && (key != "2" || showVideosTab || kickMode) && (!kickMode || key == "1" || key == "3" || key == "2")) key else null
         }
         defaultTabKey = tabList.find { it.split(':')[1] != "0" }?.split(':')[0] ?: "1"
         val req = requestedTab

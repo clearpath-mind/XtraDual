@@ -32,7 +32,20 @@ class FollowedChannelsAdapter(
         override fun areItemsTheSame(oldItem: User, newItem: User): Boolean =
             oldItem.id == newItem.id
 
-        override fun areContentsTheSame(oldItem: User, newItem: User): Boolean = true
+        // Live fields must count as content or the ring/badge never appears when
+        // live enrichment lands after the first bind.
+        override fun areContentsTheSame(oldItem: User, newItem: User): Boolean =
+            oldItem.liveViewers == newItem.liveViewers &&
+                oldItem.liveGame == newItem.liveGame &&
+                oldItem.isLive == newItem.isLive &&
+                oldItem.profileImageURL == newItem.profileImageURL &&
+                oldItem.name == newItem.name &&
+                oldItem.login == newItem.login &&
+                oldItem.lastBroadcast == newItem.lastBroadcast &&
+                oldItem.followedAt == newItem.followedAt &&
+                oldItem.accountFollow == newItem.accountFollow &&
+                oldItem.localFollow == newItem.localFollow &&
+                oldItem.platform == newItem.platform
     }) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PagingViewHolder {
