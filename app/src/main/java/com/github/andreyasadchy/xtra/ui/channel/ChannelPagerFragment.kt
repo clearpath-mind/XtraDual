@@ -104,34 +104,10 @@ class ChannelPagerFragment : BaseNetworkFragment(), Scrollable, FragmentHost, In
         return binding.root
     }
 
-    private var kickRedirectDone = false
-
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        // XtraDual: in Kick mode every navigation to a channel page (search results,
-        // stream avatars, player channel name, chat users) lands here with Kick ids.
-        // The Twitch channel page would look the user up on Twitch ("user doesn't
-        // exist" / wrong person), so resolve the Kick channel instead: live -> shared
-        // player, offline -> notice, then leave this destination.
-        val kickLogin = args.channelLogin
-        if (savedInstanceState == null && !kickRedirectDone && !kickLogin.isNullOrBlank() &&
-            !resources.getBoolean(R.bool.isTv) &&
-            PlatformMode.fromPref(requireContext().prefs().getString(C.UI_PLATFORM_MODE, null)) == PlatformMode.KICK
-        ) {
-            kickRedirectDone = true
-            viewLifecycleOwner.lifecycleScope.launch {
-                val api = KickWebsiteApi(OkHttpClient(), Json { ignoreUnknownKeys = true })
-                val stream = runCatching { api.getChannel(kickLogin) }.getOrNull()
-                    ?.let { KickUiMapper.toStream(it) }
-                if (stream != null) {
-                    (activity as? MainActivity)?.startStream(stream)
-                } else {
-                    Toast.makeText(requireContext(), R.string.kick_no_streams, Toast.LENGTH_SHORT).show()
-                }
-                runCatching { findNavController().popBackStack() }
-            }
-            return
-        }
+        // XtraDual: in Kick mode this same channel page is fed by Kick data
+        // (ChannelPagerViewModel/About branch on platform mode; tabs filtered below).
         if (savedInstanceState == null && resources.getBoolean(R.bool.isTv)) {
             // TV: the focus goes to the first video of the tab shown once it is loaded, else (nothing in the tab) to the
             // first button of the header, it is never left nowhere
@@ -617,11 +593,14 @@ class ChannelPagerFragment : BaseNetworkFragment(), Scrollable, FragmentHost, In
                     list
                 } else defaultTabs
             }
+            // XtraDual Kick mode: channel page shows About + Chat only (no Twitch videos/clips/schedule yet).
+            val kickMode = !resources.getBoolean(R.bool.isTv) &&
+                PlatformMode.fromPref(requireContext().prefs().getString(C.UI_PLATFORM_MODE, null)) == PlatformMode.KICK
             val tabs = tabList.mapNotNull {
                 val split = it.split(':')
                 val key = split[0]
                 val enabled = split[2] != "0"
-                if (enabled) {
+                if (enabled && (!kickMode || key == "4" || key == "3")) {
                     key
                 } else {
                     null

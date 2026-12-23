@@ -21,7 +21,14 @@ import com.github.andreyasadchy.xtra.repository.HelixRepository
 import com.github.andreyasadchy.xtra.repository.LocalChannelFollowsRepository
 import com.github.andreyasadchy.xtra.repository.NotificationsRepository
 import com.github.andreyasadchy.xtra.repository.OfflineVideosRepository
+import com.github.andreyasadchy.xtra.kick.KickUiMapper
+import com.github.andreyasadchy.xtra.kick.PlatformMode
+import com.github.andreyasadchy.xtra.kick.api.KickWebsiteApi
+import com.github.andreyasadchy.xtra.kick.follows.KickFollow
+import com.github.andreyasadchy.xtra.kick.follows.KickFollowStore
+import com.github.andreyasadchy.xtra.kick.follows.KickLiveCheckWorker
 import com.github.andreyasadchy.xtra.util.C
+import com.github.andreyasadchy.xtra.util.prefs
 import com.github.andreyasadchy.xtra.util.NetworkUtils
 import com.github.andreyasadchy.xtra.util.NetworkUtils.executeAsync
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +46,7 @@ import java.util.concurrent.ExecutorService
 import kotlin.time.Instant
 
 class ChannelPagerViewModel(
+    private val applicationContext: android.content.Context,
     private val localChannelFollowsRepository: LocalChannelFollowsRepository,
     private val offlineVideosRepository: OfflineVideosRepository,
     private val bookmarksRepository: BookmarksRepository,
@@ -68,9 +76,28 @@ class ChannelPagerViewModel(
     private val _user = MutableStateFlow<User?>(null)
     val user: StateFlow<User?> = _user
 
+    // XtraDual: same channel page in Kick mode, fed by the Kick channel API and
+    // local Kick follows (never Twitch account follows).
+    private val kickMode: Boolean
+        get() = PlatformMode.fromPref(applicationContext.prefs().getString(C.UI_PLATFORM_MODE, null)) == PlatformMode.KICK
+    private val kickFollowStore: KickFollowStore by lazy { KickFollowStore(applicationContext) }
+    private val kickApi: KickWebsiteApi by lazy { KickWebsiteApi(okHttpClient.value, json) }
+    private val kickSlug: String?
+        get() = args.channelLogin?.takeIf { it.isNotBlank() } ?: args.channelId?.takeIf { it.isNotBlank() }
+
     fun loadStream(networkLibrary: String?, gqlHeaders: Map<String, String>, helixHeaders: Map<String, String>, enableIntegrity: Boolean) {
         if (_stream.value == null) {
             viewModelScope.launch {
+                if (kickMode) {
+                    val slug = kickSlug
+                    if (!slug.isNullOrBlank()) {
+                        runCatching { kickApi.getChannel(slug) }.getOrNull()?.let { channel ->
+                            _stream.value = KickUiMapper.toStream(channel)
+                            _user.value = KickUiMapper.toUser(channel)
+                        }
+                    }
+                    return@launch
+                }
                 try {
                     val response = graphQLRepository.loadQueryUserChannelPage(networkLibrary, gqlHeaders, args.channelId, if (args.channelId.isNullOrBlank()) args.channelLogin else null)
                     if (enableIntegrity) {
@@ -164,6 +191,11 @@ class ChannelPagerViewModel(
     }
 
     fun enableNotifications(userId: String?, channelId: String?, setting: Int, notificationsEnabled: Boolean, networkLibrary: String?, gqlHeaders: Map<String, String>, enableIntegrity: Boolean) {
+        if (kickMode) {
+            _notificationsEnabled.value = true
+            notifications.value = Pair(true, null)
+            return
+        }
         viewModelScope.launch {
             try {
                 if (!channelId.isNullOrBlank()) {
@@ -209,6 +241,11 @@ class ChannelPagerViewModel(
     }
 
     fun disableNotifications(userId: String?, channelId: String?, setting: Int, networkLibrary: String?, gqlHeaders: Map<String, String>, enableIntegrity: Boolean) {
+        if (kickMode) {
+            _notificationsEnabled.value = false
+            notifications.value = Pair(false, null)
+            return
+        }
         viewModelScope.launch {
             try {
                 if (!channelId.isNullOrBlank()) {
@@ -246,6 +283,12 @@ class ChannelPagerViewModel(
     }
 
     fun isFollowingChannel(userId: String?, channelId: String?, channelLogin: String?, setting: Int, networkLibrary: String?, gqlHeaders: Map<String, String>, helixHeaders: Map<String, String>) {
+        if (kickMode) {
+            val following = kickFollowStore.isFollowing(channelLogin ?: kickSlug.orEmpty())
+            _isFollowing.value = following
+            _notificationsEnabled.value = following
+            return
+        }
         if (_isFollowing.value == null) {
             viewModelScope.launch {
                 try {
@@ -292,6 +335,17 @@ class ChannelPagerViewModel(
     }
 
     fun saveFollowChannel(userId: String?, channelId: String?, channelLogin: String?, channelName: String?, setting: Int, liveNotificationsEnabled: Boolean, disableNotifications: Boolean, networkLibrary: String?, gqlHeaders: Map<String, String>, enableIntegrity: Boolean) {
+        if (kickMode) {
+            val slug = channelLogin ?: kickSlug.orEmpty()
+            if (slug.isNotBlank() && !kickFollowStore.isFollowing(slug)) {
+                kickFollowStore.toggle(KickFollow(slug = slug, username = channelName ?: slug, addedAtMs = System.currentTimeMillis()))
+            }
+            _isFollowing.value = true
+            follow.value = Pair(true, null)
+            if (!disableNotifications) _notificationsEnabled.value = true
+            KickLiveCheckWorker.enqueue(applicationContext)
+            return
+        }
         viewModelScope.launch {
             try {
                 if (!channelId.isNullOrBlank()) {
@@ -344,6 +398,16 @@ class ChannelPagerViewModel(
     }
 
     fun deleteFollowChannel(userId: String?, channelId: String?, setting: Int, networkLibrary: String?, gqlHeaders: Map<String, String>, enableIntegrity: Boolean) {
+        if (kickMode) {
+            val slug = kickSlug.orEmpty()
+            if (slug.isNotBlank() && kickFollowStore.isFollowing(slug)) {
+                kickFollowStore.toggle(KickFollow(slug = slug, addedAtMs = System.currentTimeMillis()))
+            }
+            _isFollowing.value = false
+            follow.value = Pair(false, null)
+            _notificationsEnabled.value = false
+            return
+        }
         viewModelScope.launch {
             try {
                 if (!channelId.isNullOrBlank()) {
@@ -378,6 +442,7 @@ class ChannelPagerViewModel(
     }
 
     fun updateLocalUser(networkLibrary: String?, filesDir: String, user: User) {
+        if (kickMode) return
         if (!updatedLocalUser) {
             updatedLocalUser = true
             user.id.takeIf { !it.isNullOrBlank() }?.let { userId ->
@@ -479,7 +544,7 @@ class ChannelPagerViewModel(
                 val savedStateHandle = createSavedStateHandle()
                 val application = (this[APPLICATION_KEY] as XtraApp)
                 val xtraModule = application.xtraModule
-                ChannelPagerViewModel(xtraModule.localChannelFollowsRepository, xtraModule.offlineVideosRepository, xtraModule.bookmarksRepository, xtraModule.notificationsRepository, xtraModule.graphQLRepository, xtraModule.helixRepository, xtraModule.httpEngine, xtraModule.cronetEngine, xtraModule.cronetExecutor, xtraModule.okHttpClient, savedStateHandle)
+                ChannelPagerViewModel(application.applicationContext, xtraModule.localChannelFollowsRepository, xtraModule.offlineVideosRepository, xtraModule.bookmarksRepository, xtraModule.notificationsRepository, xtraModule.graphQLRepository, xtraModule.helixRepository, xtraModule.httpEngine, xtraModule.cronetEngine, xtraModule.cronetExecutor, xtraModule.okHttpClient, savedStateHandle)
             }
         }
     }
