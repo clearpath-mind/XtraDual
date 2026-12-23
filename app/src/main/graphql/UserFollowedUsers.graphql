@@ -12,6 +12,12 @@ query UserFollowedUsers($first: Int, $after: Cursor) {
                     }
                     login
                     profileImageURL(width: 300)
+                    stream {
+                        viewersCount
+                        game {
+                            displayName
+                        }
+                    }
                 }
             }
             pageInfo {

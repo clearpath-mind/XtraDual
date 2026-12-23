@@ -6,6 +6,7 @@ import com.github.andreyasadchy.xtra.graphql.type.BroadcastType
 import com.github.andreyasadchy.xtra.graphql.type.VideoSort
 import com.github.andreyasadchy.xtra.model.ui.Video
 import com.github.andreyasadchy.xtra.repository.GraphQLRepository
+import com.github.andreyasadchy.xtra.repository.HelixRepository
 import com.github.andreyasadchy.xtra.util.C
 
 class FollowedVideosDataSource(
@@ -15,6 +16,10 @@ class FollowedVideosDataSource(
     private val graphQLRepository: GraphQLRepository,
     private val enableIntegrity: Boolean,
     private val networkLibrary: String?,
+    // XtraDual Helix fallback (used when both GQL paths fail, e.g. web-only login).
+    private val helixHeaders: Map<String, String> = emptyMap(),
+    private val helixRepository: HelixRepository? = null,
+    private val userId: String? = null,
 ) : PagingSource<Int, Video>() {
     private var api: String? = null
     private var offset: String? = null
@@ -35,7 +40,12 @@ class FollowedVideosDataSource(
                     api = C.GQL_PERSISTED_QUERY
                     loadFromApi(params)
                 } catch (e: Exception) {
-                    LoadResult.Error(e)
+                    // XtraDual: fall back to Helix per-channel videos before giving up.
+                    try {
+                        helixLoad(params)
+                    } catch (he: Exception) {
+                        LoadResult.Error(he)
+                    }
                 }
             }
         }
@@ -124,6 +134,69 @@ class FollowedVideosDataSource(
                 (params.key ?: 1) + 1
             } else null
         )
+    }
+
+    /**
+     * Helix fallback: recent videos of every followed channel (follows from
+     * channels/followed, then videos per channel), merged newest-first.
+     * Single page (no cursor) — only used when both GQL paths fail.
+     */
+    private suspend fun helixLoad(params: LoadParams<Int>): LoadResult<Int, Video> {
+        val repository = helixRepository ?: throw Exception()
+        val uid = userId?.takeIf { it.isNotBlank() } ?: throw Exception()
+        val follows = repository.getUserFollows(networkLibrary, helixHeaders, uid, limit = 100).data
+        val all = mutableListOf<Video>()
+        for (follow in follows) {
+            val channelId = follow.id ?: continue
+            val videos = repository.getVideos(
+                networkLibrary = networkLibrary,
+                headers = helixHeaders,
+                channelId = channelId,
+                period = "all",
+                broadcastType = when (gqlQueryType) {
+                    BroadcastType.ARCHIVE -> "archive"
+                    BroadcastType.HIGHLIGHT -> "highlight"
+                    BroadcastType.UPLOAD -> "upload"
+                    else -> "all"
+                },
+                sort = when (gqlQuerySort) {
+                    VideoSort.VIEWS -> "views"
+                    else -> "time"
+                },
+                limit = 30,
+            ).data
+            all += videos.map { v ->
+                Video(
+                    id = v.id,
+                    channelId = v.channelId,
+                    channelLogin = v.channelLogin,
+                    channelName = v.channelName,
+                    title = v.title,
+                    thumbnailURL = v.thumbnailURL,
+                    createdAt = v.createdAt,
+                    viewCount = v.viewCount,
+                    durationSeconds = parseHelixDuration(v.duration),
+                )
+            }
+        }
+        val sortedVideos = if (gqlQuerySort == VideoSort.VIEWS) {
+            all.sortedByDescending { it.viewCount ?: 0 }
+        } else {
+            all.sortedByDescending { it.createdAt.orEmpty() }
+        }
+        return LoadResult.Page(
+            data = sortedVideos.take(params.loadSize),
+            prevKey = null,
+            nextKey = null,
+        )
+    }
+
+    private fun parseHelixDuration(duration: String?): Int? {
+        if (duration.isNullOrBlank()) return null
+        val hours = Regex("""(\d+)h""").find(duration)?.groupValues?.[1]?.toIntOrNull() ?: 0
+        val minutes = Regex("""(\d+)m""").find(duration)?.groupValues?.[1]?.toIntOrNull() ?: 0
+        val seconds = Regex("""(\d+)s""").find(duration)?.groupValues?.[1]?.toIntOrNull() ?: 0
+        return (hours * 3600 + minutes * 60 + seconds).takeIf { it > 0 }
     }
 
     override fun getRefreshKey(state: PagingState<Int, Video>): Int? {

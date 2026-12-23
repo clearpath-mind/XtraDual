@@ -64,8 +64,11 @@ class FollowedChannelsDataSource(
                     }
                 }
             }
+            // XtraDual: enrich append pages too (previously only the first page got
+            // live status, so later pages never showed the ring/badge).
+            val enriched = mergeLiveAndSort(list, fetchLiveUsers(list), false, order, favorites)
             LoadResult.Page(
-                data = if (liveIds.isEmpty()) list else list.filter { it.id !in liveIds },
+                data = if (liveIds.isEmpty()) enriched else enriched.filter { it.id !in liveIds },
                 prevKey = null,
                 nextKey = result?.nextKey
             )
@@ -233,6 +236,21 @@ class FollowedChannelsDataSource(
      * When [liveFirst] is false: preserves the requested sort order (last broadcast / A-Z / followed date).
      */
     private suspend fun applyLiveStatusAndSort(sorted: List<User>): List<User> {
+        val live = fetchLiveUsers(sorted)
+        liveIds = if (liveFirst) live.mapNotNull { it.id }.toSet() else emptySet()
+        return mergeLiveAndSort(
+            sorted = sorted,
+            live = live,
+            liveFirst = liveFirst,
+            order = order,
+            favorites = favorites,
+        )
+    }
+
+    private suspend fun fetchLiveUsers(sorted: List<User>): List<User> {
+        // Base GQL query now carries stream info itself; use it directly when present.
+        val alreadyLive = sorted.filter { it.liveViewers != null }
+        if (alreadyLive.isNotEmpty()) return alreadyLive
         var live = if (!gqlHeaders[C.HEADER_TOKEN].isNullOrBlank()) {
             try {
                 graphQLRepository.loadQueryUserFollowedStreams(networkLibrary, gqlHeaders, 100, null)
@@ -295,14 +313,7 @@ class FollowedChannelsDataSource(
             }
             live = live + helixLive.filter { it.id !in liveIdsSoFar }
         }
-        liveIds = if (liveFirst) live.mapNotNull { it.id }.toSet() else emptySet()
-        return mergeLiveAndSort(
-            sorted = sorted,
-            live = live,
-            liveFirst = liveFirst,
-            order = order,
-            favorites = favorites,
-        )
+        return live
     }
 
     companion object {
@@ -392,6 +403,9 @@ class FollowedChannelsDataSource(
                     profileImageURL = it.profileImageURL,
                     lastBroadcast = it.lastBroadcast?.startedAt?.toString(),
                     followedAt = item.followedAt?.toString(),
+                    liveGame = it.stream?.game?.displayName,
+                    liveViewers = it.stream?.viewersCount,
+                    isLive = it.stream != null,
                 )
             }
         }
