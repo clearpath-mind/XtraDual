@@ -81,7 +81,9 @@ class ChannelPagerViewModel(
     private val kickMode: Boolean
         get() = PlatformMode.fromPref(applicationContext.prefs().getString(C.UI_PLATFORM_MODE, null)) == PlatformMode.KICK
     private val kickFollowStore: KickFollowStore by lazy { KickFollowStore(applicationContext) }
-    private val kickApi: KickWebsiteApi by lazy { KickWebsiteApi(okHttpClient.value, json) }
+    private val kickApi: KickWebsiteApi by lazy {
+        KickWebsiteApi(okHttpClient.value, kotlinx.serialization.json.Json { ignoreUnknownKeys = true })
+    }
     private val kickSlug: String?
         get() = args.channelLogin?.takeIf { it.isNotBlank() } ?: args.channelId?.takeIf { it.isNotBlank() }
 

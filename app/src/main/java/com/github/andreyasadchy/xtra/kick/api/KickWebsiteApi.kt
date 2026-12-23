@@ -1,6 +1,7 @@
 package com.github.andreyasadchy.xtra.kick.api
 
 import com.github.andreyasadchy.xtra.kick.model.KickBrowseResponse
+import com.github.andreyasadchy.xtra.kick.model.KickChannelLink
 import com.github.andreyasadchy.xtra.kick.model.KickChannelResponse
 import com.github.andreyasadchy.xtra.kick.model.KickLivestreamsResponse
 import com.github.andreyasadchy.xtra.kick.model.KickMessagesData
@@ -41,6 +42,12 @@ class KickWebsiteApi(
 ) {
     suspend fun getChannel(slug: String): KickChannelResponse {
         val raw = getRaw("https://kick.com/api/v2/channels/${urlEncode(slug.trim())}")
+        return json.decodeFromString(raw)
+    }
+
+    /** Social/promo links of a channel (bare JSON array), for the About tab. */
+    suspend fun getChannelLinks(slug: String): List<KickChannelLink> {
+        val raw = getRaw("https://kick.com/api/v2/channels/${urlEncode(slug.trim())}/links")
         return json.decodeFromString(raw)
     }
 
