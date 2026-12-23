@@ -1,5 +1,7 @@
 package com.github.andreyasadchy.xtra.kick
 
+import com.github.andreyasadchy.xtra.kick.model.KickBrowseLivestream
+import com.github.andreyasadchy.xtra.kick.model.KickChannelResponse
 import com.github.andreyasadchy.xtra.kick.model.KickLivestream
 import com.github.andreyasadchy.xtra.kick.model.KickSubcategory
 import kotlinx.serialization.json.Json
@@ -49,6 +51,51 @@ class KickUiMapperTest {
         assertEquals(123, game?.viewerCount)
         assertEquals("https://example.invalid/b.jpg", game?.boxArt)
         assertTrue(game?.name == "Slots")
+    }
+
+    @Test
+    fun `browse livestream maps real viewer count and thumbnail`() {
+        val item: KickBrowseLivestream = json.decodeFromString(
+            """
+            {
+              "id": "01a29f82-a508-7b8f-a703-b13a54d857a5",
+              "title": "LiveTitle",
+              "viewer_count": 59003,
+              "show_view_count": true,
+              "thumbnail": {"src": "https://web.kick.com/api/v1/channels/669746/thumbnail.jpeg?height=720"},
+              "start_time": "2026-12-22T20:47:49Z",
+              "channel": {"id": 669746, "slug": "westcol", "username": "Westcol", "profile_pic": "https://example.invalid/p.webp"},
+              "category": {"id": 8549, "name": "IRL", "slug": "irl"},
+              "language": "es"
+            }
+            """.trimIndent()
+        )
+        val stream = KickUiMapper.toStream(item)
+        assertEquals(PlatformMode.KICK, stream.platform)
+        assertEquals(59003, stream.viewerCount)
+        assertEquals("westcol", stream.channelLogin)
+        assertEquals("8549", stream.gameId)
+        assertEquals("https://web.kick.com/api/v1/channels/669746/thumbnail.jpeg?height=720", stream.thumbnail)
+    }
+
+    @Test
+    fun `channel stream without thumbnail falls back to channel thumbnail endpoint`() {
+        val channel: KickChannelResponse = json.decodeFromString(
+            """
+            {
+              "id": 669746,
+              "slug": "westcol",
+              "user": {"username": "Westcol"},
+              "livestream": {"id": 5, "session_title": "LiveTitle", "viewer_count": 59003}
+            }
+            """.trimIndent()
+        )
+        val stream = KickUiMapper.toStream(channel)
+        assertEquals(59003, stream?.viewerCount)
+        assertEquals(
+            "https://web.kick.com/api/v1/channels/669746/thumbnail.jpeg?height=720",
+            stream?.thumbnailURL,
+        )
     }
 
     @Test

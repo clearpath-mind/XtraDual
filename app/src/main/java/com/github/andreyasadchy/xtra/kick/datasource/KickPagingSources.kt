@@ -14,21 +14,27 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 
-/** Kick live streams for the existing Popular/category Twitch screens. */
+/**
+ * Kick live streams for the existing Popular/category Twitch screens.
+ * Uses the web.kick.com browse endpoint (real viewer counts, cursor paging);
+ * [categoryId] is the numeric Kick category id (subcategory id) for category pages.
+ */
 class KickStreamsPagingSource(
     private val api: KickWebsiteApi,
-    private val subcategory: String? = null,
+    private val categoryId: Long? = null,
 ) : PagingSource<Int, Stream>() {
+    private var nextCursor: String? = null
 
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Stream> {
         return try {
-            val page = params.key ?: 1
-            val response = api.getLivestreams(page = page, limit = params.loadSize, subcategory = subcategory)
-            val items = response.data.mapNotNull { KickUiMapper.toStream(it) }
-            val nextPage = if (items.isEmpty()) null
-            else if (!response.nextPageUrl.isNullOrBlank()) page + 1
-            else if (response.data.size >= params.loadSize) page + 1
-            else null
+            val response = api.getBrowseLivestreams(
+                limit = params.loadSize,
+                categoryId = categoryId,
+                after = nextCursor,
+            ).data
+            val items = response.livestreams.map { KickUiMapper.toStream(it) }
+            nextCursor = response.pagination.nextCursor
+            val nextPage = if (items.isEmpty() || nextCursor.isNullOrBlank()) null else (params.key ?: 1) + 1
             LoadResult.Page(data = items, prevKey = null, nextKey = nextPage)
         } catch (e: Exception) {
             LoadResult.Error(e)

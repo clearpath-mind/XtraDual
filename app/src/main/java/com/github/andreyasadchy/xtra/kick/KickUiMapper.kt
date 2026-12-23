@@ -1,5 +1,6 @@
 package com.github.andreyasadchy.xtra.kick
 
+import com.github.andreyasadchy.xtra.kick.model.KickBrowseLivestream
 import com.github.andreyasadchy.xtra.kick.model.KickChannelResponse
 import com.github.andreyasadchy.xtra.kick.model.KickLivestream
 import com.github.andreyasadchy.xtra.kick.model.KickSearchChannel
@@ -54,6 +55,25 @@ object KickUiMapper {
     }
 
     /** Live stream of a full channel response (followed-streams / search results). */
+    /** Stream row from the web browse endpoint (real viewer counts + thumbnails). */
+    fun toStream(item: KickBrowseLivestream): Stream = Stream(
+        id = item.id,
+        channelId = item.channel.id.toString(),
+        channelLogin = item.channel.slug,
+        channelName = item.channel.username ?: item.channel.slug,
+        channelImageURL = item.channel.effectiveProfilePic,
+        gameId = item.category?.id?.toString(),
+        gameSlug = item.category?.slug,
+        gameName = item.category?.name,
+        title = item.title,
+        thumbnailURL = item.thumbnail?.imageUrl,
+        createdAt = item.startTime,
+        viewerCount = item.viewerCount.takeIf { item.showViewCount },
+        tags = item.tags,
+        language = item.language,
+        platform = PlatformMode.KICK,
+    )
+
     fun toStream(channel: KickChannelResponse): Stream? {
         val live = channel.livestream ?: return null
         val slug = channel.slug ?: return null
@@ -68,7 +88,10 @@ object KickUiMapper {
             gameSlug = category?.slug,
             gameName = category?.name,
             title = live.title,
-            thumbnailURL = live.thumbnail?.imageUrl,
+            // Channel responses often carry no thumbnail; the per-channel
+            // thumbnail endpoint yields the current preview frame.
+            thumbnailURL = live.thumbnail?.imageUrl
+                ?: channel.id?.let { "https://web.kick.com/api/v1/channels/$it/thumbnail.jpeg?height=720" },
             createdAt = live.createdAt,
             viewerCount = live.viewerCount,
             tags = live.tags,

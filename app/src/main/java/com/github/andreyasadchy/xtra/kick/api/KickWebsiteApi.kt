@@ -1,5 +1,6 @@
 package com.github.andreyasadchy.xtra.kick.api
 
+import com.github.andreyasadchy.xtra.kick.model.KickBrowseResponse
 import com.github.andreyasadchy.xtra.kick.model.KickChannelResponse
 import com.github.andreyasadchy.xtra.kick.model.KickLivestreamsResponse
 import com.github.andreyasadchy.xtra.kick.model.KickMessagesData
@@ -55,6 +56,25 @@ class KickWebsiteApi(
             subcategory?.takeIf { it.isNotBlank() }?.let { put("subcategory", it) }
         }
         val raw = getRaw("https://kick.com/stream/livestreams/en${encodeQuery(query)}")
+        return json.decodeFromString(raw)
+    }
+
+    /**
+     * Browse live streams sorted by viewers (web.kick.com). Unlike
+     * kick.com/stream/livestreams/en, this endpoint reports real
+     * viewer_count values (the en endpoint returns 0).
+     */
+    suspend fun getBrowseLivestreams(
+        limit: Int,
+        categoryId: Long? = null,
+        after: String? = null,
+    ): KickBrowseResponse {
+        val url = "https://web.kick.com/api/v1/livestreams".toHttpUrlOrNull()!!.newBuilder()
+            .addQueryParameter("limit", limit.coerceIn(1, 100).toString())
+            .addQueryParameter("sort", "viewer_count_desc")
+        categoryId?.let { url.addQueryParameter("category_id", it.toString()) }
+        after?.takeIf { it.isNotBlank() }?.let { url.addQueryParameter("after", it) }
+        val raw = getRaw(url.build().toString())
         return json.decodeFromString(raw)
     }
 

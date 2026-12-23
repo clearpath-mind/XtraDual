@@ -116,6 +116,27 @@
             android:orientation="vertical">
 
             <TextView
+                android:id="@+id/title"
+                android:layout_width="wrap_content"
+                android:layout_height="19dp"
+                android:layout_marginBottom="1dp"
+                android:background="@drawable/player_control_background"
+                android:ellipsize="end"
+                android:gravity="center_vertical|start"
+                android:maxLines="1"
+                android:shadowColor="#B3000000"
+                android:shadowDy="1"
+                android:shadowRadius="4"
+                android:textColor="#E6FFFFFF"
+                android:textSize="14sp"
+                android:visibility="gone"
+                app:autoSizeMaxTextSize="14sp"
+                app:autoSizeMinTextSize="8sp"
+                app:autoSizeStepGranularity="1sp"
+                app:autoSizeTextType="uniform"
+                tools:text="title"
+                tools:visibility="visible" />
+            <TextView
                 android:id="@+id/channel"
                 android:layout_width="wrap_content"
                 android:layout_height="26dp"
@@ -138,27 +159,6 @@
                 tools:text="channel"
                 tools:visibility="visible" />
 
-            <TextView
-                android:id="@+id/title"
-                android:layout_width="wrap_content"
-                android:layout_height="19dp"
-                android:layout_marginBottom="1dp"
-                android:background="@drawable/player_control_background"
-                android:ellipsize="end"
-                android:gravity="center_vertical|start"
-                android:maxLines="1"
-                android:shadowColor="#B3000000"
-                android:shadowDy="1"
-                android:shadowRadius="4"
-                android:textColor="#E6FFFFFF"
-                android:textSize="14sp"
-                android:visibility="gone"
-                app:autoSizeMaxTextSize="14sp"
-                app:autoSizeMinTextSize="8sp"
-                app:autoSizeStepGranularity="1sp"
-                app:autoSizeTextType="uniform"
-                tools:text="title"
-                tools:visibility="visible" />
 
             <TextView
                 android:id="@+id/category"

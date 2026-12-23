@@ -47,6 +47,8 @@ object TvThumbnails {
      */
     fun picture(stream: Stream, thumbnail: String?): String? {
         remember(stream)
+        // XtraDual: Kick thumbnail URLs reject extra query params (&t=stamp -> 400), load them raw.
+        if (stream.platform == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK) return thumbnail
         return withStamp(thumbnail, minute())
     }
 

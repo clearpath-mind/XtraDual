@@ -46,6 +46,14 @@ object MobileAccent {
 
     fun color(context: Context): Int? {
         if (TvUi.isTv(context)) return null
+        // XtraDual: Kick mode always uses the Kick green accent (bottom nav, tabs,
+        // streamer names, switches), overriding the user's Twitch accent choice.
+        if (com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
+                context.prefs().getString(C.UI_PLATFORM_MODE, null)
+            ) == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK
+        ) {
+            return 0xFF53FC18.toInt()
+        }
         val key = context.prefs().getString(C.MOBILE_ACCENT_COLOR, "violet") ?: "violet"
         return COLORS[key]
     }

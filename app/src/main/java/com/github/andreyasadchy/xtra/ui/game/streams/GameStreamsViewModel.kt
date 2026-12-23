@@ -83,7 +83,7 @@ class GameStreamsViewModel(
     /** Source of the list with the current sort and filters, also used by the player to load the list again (the other streams, left / right). */
     fun createSource(): androidx.paging.PagingSource<Int, com.github.andreyasadchy.xtra.model.ui.Stream> {
         if (kickMode) {
-            return KickStreamsPagingSource(kickApi, subcategory = args.gameSlug ?: args.gameName)
+            return KickStreamsPagingSource(kickApi, categoryId = args.gameId?.toLongOrNull())
         }
         return GameStreamsDataSource(
         gameId = args.gameId,
