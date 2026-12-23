@@ -4,6 +4,10 @@
 - Version number in the settings (1.2.0): under the screen name in the left panel of the TV settings, from
   `BuildConfig.VERSION_NAME`, " (debug)" in the debug builds.
 
+## Standing rules (see AGENTS.md)
+- Never build locally — verify only via GitHub Actions (`gh run watch`).
+- Always bump `versionCode`/`versionName` (+ release notes) before pushing to `main`.
+
 ## Conventions
 - Every new button of the TV player gets its icon in Settings > Player buttons too: add it to the `icons` map of
   `PlayerButtonSettingsFragment` (SettingsActivity.kt). Player icons are filled (an outline only for a state, like the

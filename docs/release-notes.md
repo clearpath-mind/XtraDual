@@ -1,4 +1,4 @@
-# XtraDual 1.2.0-dual
+# XtraDual 1.2.1-dual
 
 XtraDual combines XtraPlus (Twitch, Android TV & Mobile) with native Kick support in one app.
 
@@ -7,6 +7,11 @@ XtraDual combines XtraPlus (Twitch, Android TV & Mobile) with native Kick suppor
 - Popular, Games, Following, Search and category pages show Kick content in Kick mode (Saved tab hidden until Kick bookmarks land).
 - The shared player plays Kick streams with live chat (Centrifugo), Kick emotes, and chat sending when logged in via Kick OAuth. Follow button follows Kick channels locally, with live notifications.
 - Unified Settings: Twitch-only options (adblock, proxies, API tokens, DVR/VOD, Twitch chat transport) are hidden in Kick mode, and a Kick section shows account status, follows, the notification toggle and Switch-to-Twitch.
+
+### Fixes
+- Kick streams now show real viewer counts and thumbnails (the previous browse endpoint returned 0 viewers and its thumbnails were rejected by a cache-buster parameter).
+- Player info order is now title first, then channel name, then category.
+- Kick mode now uses the Kick green accent colour throughout the app.
 
 ### Install
 - **Direct APK**: download the APK below and install it over the previous version — your settings and accounts are kept.
