@@ -363,6 +363,10 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
                 }
             }
             val showVideosTab = !TwitchApiHelper.getGQLAccountHeaders(requireContext())[C.HEADER_TOKEN].isNullOrBlank()
+            // XtraDual Kick mode: Following shows live streams + channels only (no games/videos yet).
+            val kickMode = com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
+                requireContext().prefs().getString(C.UI_PLATFORM_MODE, null)
+            ) == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK
             val tabList = requireContext().prefs().getString(C.UI_FOLLOWING_TABS, null).let { tabPref ->
                 val defaultTabs = C.DEFAULT_FOLLOWING_TABS.split(',')
                 if (tabPref != null) {
@@ -381,7 +385,7 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
                 val split = it.split(':')
                 val key = split[0]
                 val enabled = split[2] != "0"
-                if (enabled && (key != "2" || showVideosTab)) key else null
+                if (enabled && (key != "2" || showVideosTab) && (!kickMode || key == "1" || key == "3")) key else null
             }
             enabledTabsList = enabledTabs
             defaultTabKey = tabList.find { it.split(':')[1] != "0" }?.split(':')[0] ?: "1"
@@ -435,6 +439,9 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
         super.onResume()
         val ctx = context ?: return
         val showVideosTab = !TwitchApiHelper.getGQLAccountHeaders(ctx)[C.HEADER_TOKEN].isNullOrBlank()
+        val kickMode = com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
+            ctx.prefs().getString(C.UI_PLATFORM_MODE, null)
+        ) == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK
         val tabList = ctx.prefs().getString(C.UI_FOLLOWING_TABS, null).let { tabPref ->
             val defaultTabs = C.DEFAULT_FOLLOWING_TABS.split(',')
             if (tabPref != null) {
@@ -453,7 +460,7 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
             val split = it.split(':')
             val key = split[0]
             val enabled = split[2] != "0"
-            if (enabled && (key != "2" || showVideosTab)) key else null
+            if (enabled && (key != "2" || showVideosTab) && (!kickMode || key == "1" || key == "3")) key else null
         }
         defaultTabKey = tabList.find { it.split(':')[1] != "0" }?.split(':')[0] ?: "1"
         val req = requestedTab

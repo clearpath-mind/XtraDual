@@ -1,6 +1,7 @@
 package com.github.andreyasadchy.xtra.model.ui
 
 import android.os.Parcelable
+import com.github.andreyasadchy.xtra.kick.PlatformMode
 import com.github.andreyasadchy.xtra.util.TwitchApiHelper
 import kotlinx.parcelize.Parcelize
 
@@ -25,8 +26,11 @@ class User(
     var liveViewers: Int? = null,
     /** Configured channel broadcast title (also available when offline). */
     var broadcastTitle: String? = null,
+    /** XtraDual: platform of this channel (Kick rows reuse Twitch channel UI). */
+    val platform: PlatformMode = PlatformMode.TWITCH,
 ) : Parcelable {
 
     val profileImage: String?
-        get() = TwitchApiHelper.getProfileImage(profileImageURL)
+        get() = if (platform == PlatformMode.KICK) profileImageURL?.takeIf { it.isNotBlank() }
+        else TwitchApiHelper.getProfileImage(profileImageURL)
 }

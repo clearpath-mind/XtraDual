@@ -17,7 +17,12 @@ import com.github.andreyasadchy.xtra.repository.GraphQLRepository
 import com.github.andreyasadchy.xtra.repository.HelixRepository
 import com.github.andreyasadchy.xtra.repository.LocalChannelFollowsRepository
 import com.github.andreyasadchy.xtra.repository.OfflineVideosRepository
+import com.github.andreyasadchy.xtra.kick.PlatformMode
+import com.github.andreyasadchy.xtra.kick.api.KickWebsiteApi
+import com.github.andreyasadchy.xtra.kick.datasource.KickFollowedChannelsPagingSource
 import com.github.andreyasadchy.xtra.repository.datasource.FollowedChannelsDataSource
+import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
 import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.TwitchApiHelper
 import com.github.andreyasadchy.xtra.util.prefs
@@ -39,6 +44,11 @@ class FollowedChannelsViewModel(
     val filter = MutableStateFlow<Filter?>(null)
     val sortText = MutableStateFlow<CharSequence?>(null)
 
+    // XtraDual: same Following channels screen, local Kick follows in Kick mode.
+    private val kickMode: Boolean
+        get() = PlatformMode.fromPref(applicationContext.prefs().getString(C.UI_PLATFORM_MODE, null)) == PlatformMode.KICK
+    private val kickApi: KickWebsiteApi by lazy { KickWebsiteApi(OkHttpClient(), Json { ignoreUnknownKeys = true }) }
+
     val sort: String
         get() = filter.value?.sort ?: FollowedChannelsSortDialog.SORT_LIVE_FIRST
     val order: String
@@ -49,7 +59,10 @@ class FollowedChannelsViewModel(
         Pager(
             PagingConfig(pageSize = 15, prefetchDistance = 5, initialLoadSize = 15)
         ) {
-            FollowedChannelsDataSource(
+            if (kickMode) {
+                KickFollowedChannelsPagingSource(applicationContext, kickApi)
+            } else {
+                FollowedChannelsDataSource(
                 userId = applicationContext.tokenPrefs().getString(C.USER_ID, null),
                 sort = when (sort) {
                     FollowedChannelsSortDialog.SORT_MOST_WATCHED -> "most_watched"
@@ -82,7 +95,8 @@ class FollowedChannelsViewModel(
                 } else {
                     emptyMap()
                 },
-            )
+                )
+            }
         }.flow
     }.cachedIn(viewModelScope)
 

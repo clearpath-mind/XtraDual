@@ -1,8 +1,10 @@
 package com.github.andreyasadchy.xtra.ui.following.channels
 
+import android.content.Intent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import androidx.paging.PagingDataAdapter
@@ -98,14 +100,31 @@ class FollowedChannelsAdapter(
                 if (item != null) {
                     val context = fragment.requireContext()
                     root.setOnClickListener {
-                        fragment.findNavController().navigate(
-                            ChannelPagerFragmentDirections.actionGlobalChannelPagerFragment(
-                                channelId = item.id,
-                                channelLogin = item.login,
-                                channelName = item.name,
-                                channelImage = item.profileImage,
+                        if (item.platform == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK) {
+                            // XtraDual interim: Kick channel rows open the Kick player
+                            // when live (unified channel page/player comes next).
+                            if (item.isLive == true) {
+                                fragment.requireContext().startActivity(
+                                    Intent(fragment.requireContext(), com.github.andreyasadchy.xtra.kick.ui.KickPlayerActivity::class.java).apply {
+                                        putExtra(com.github.andreyasadchy.xtra.kick.ui.KickPlayerActivity.EXTRA_SLUG, item.login.orEmpty())
+                                        putExtra(com.github.andreyasadchy.xtra.kick.ui.KickPlayerActivity.EXTRA_TITLE, item.broadcastTitle.orEmpty())
+                                        putExtra(com.github.andreyasadchy.xtra.kick.ui.KickPlayerActivity.EXTRA_CHANNEL_ID, item.id.orEmpty())
+                                        putExtra(com.github.andreyasadchy.xtra.kick.ui.KickPlayerActivity.EXTRA_BROADCASTER_USER_ID, item.id.orEmpty())
+                                    }
+                                )
+                            } else {
+                                Toast.makeText(context, R.string.kick_no_streams, Toast.LENGTH_SHORT).show()
+                            }
+                        } else {
+                            fragment.findNavController().navigate(
+                                ChannelPagerFragmentDirections.actionGlobalChannelPagerFragment(
+                                    channelId = item.id,
+                                    channelLogin = item.login,
+                                    channelName = item.name,
+                                    channelImage = item.profileImage,
+                                )
                             )
-                        )
+                        }
                     }
                     if (com.github.andreyasadchy.xtra.ui.view.TvUi.isTv(context)) {
                         root.setOnLongClickListener {

@@ -14,7 +14,12 @@ import com.github.andreyasadchy.xtra.model.ui.RecentSearch
 import com.github.andreyasadchy.xtra.repository.GraphQLRepository
 import com.github.andreyasadchy.xtra.repository.HelixRepository
 import com.github.andreyasadchy.xtra.repository.RecentSearchesRepository
+import com.github.andreyasadchy.xtra.kick.PlatformMode
+import com.github.andreyasadchy.xtra.kick.api.KickWebsiteApi
+import com.github.andreyasadchy.xtra.kick.datasource.KickSearchStreamsPagingSource
 import com.github.andreyasadchy.xtra.repository.datasource.SearchStreamsDataSource
+import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
 import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.TwitchApiHelper
 import com.github.andreyasadchy.xtra.util.prefs
@@ -35,6 +40,10 @@ class StreamSearchViewModel(
     val query: StateFlow<String> = _query
     val recentSearches = recentSearchesRepository.getAll(RecentSearch.TYPE_STREAM)
 
+    // XtraDual: same search screen, Kick results in Kick mode.
+    private val kickMode = PlatformMode.fromPref(applicationContext.prefs().getString(C.UI_PLATFORM_MODE, null)) == PlatformMode.KICK
+    private val kickApi: KickWebsiteApi by lazy { KickWebsiteApi(OkHttpClient(), Json { ignoreUnknownKeys = true }) }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val flow = _query.flatMapLatest { query ->
         Pager(
@@ -44,15 +53,19 @@ class StreamSearchViewModel(
                 PagingConfig(pageSize = 30, prefetchDistance = 3, initialLoadSize = 30)
             }
         ) {
-            SearchStreamsDataSource(
-                query = query,
-                helixHeaders = TwitchApiHelper.getHelixHeaders(applicationContext),
-                helixRepository = helixRepository,
-                gqlHeaders = TwitchApiHelper.getGQLHeaders(applicationContext),
-                graphQLRepository = graphQLRepository,
-                enableIntegrity = applicationContext.prefs().getBoolean(C.ENABLE_INTEGRITY, false),
-                networkLibrary = applicationContext.prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-            )
+            if (kickMode) {
+                KickSearchStreamsPagingSource(kickApi, query)
+            } else {
+                SearchStreamsDataSource(
+                    query = query,
+                    helixHeaders = TwitchApiHelper.getHelixHeaders(applicationContext),
+                    helixRepository = helixRepository,
+                    gqlHeaders = TwitchApiHelper.getGQLHeaders(applicationContext),
+                    graphQLRepository = graphQLRepository,
+                    enableIntegrity = applicationContext.prefs().getBoolean(C.ENABLE_INTEGRITY, false),
+                    networkLibrary = applicationContext.prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
+                )
+            }
         }.flow
     }.cachedIn(viewModelScope)
 

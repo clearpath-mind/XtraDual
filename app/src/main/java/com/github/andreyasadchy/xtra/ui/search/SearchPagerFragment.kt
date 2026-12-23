@@ -87,11 +87,15 @@ class SearchPagerFragment : BaseNetworkFragment(), FragmentHost {
                     list
                 } else defaultTabs
             }
+            // XtraDual Kick mode: no videos search tab (Kick VOD search not ported yet).
+            val kickMode = com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
+                requireContext().prefs().getString(C.UI_PLATFORM_MODE, null)
+            ) == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK
             val tabs = tabList.mapNotNull {
                 val split = it.split(':')
                 val key = split[0]
                 val enabled = split[2] != "0"
-                if (enabled) {
+                if (enabled && (!kickMode || key != "0")) {
                     key
                 } else {
                     null

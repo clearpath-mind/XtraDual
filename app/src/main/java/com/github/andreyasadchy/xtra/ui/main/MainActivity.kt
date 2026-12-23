@@ -4819,6 +4819,10 @@ class MainActivity : AppCompatActivity() {
     private fun populateNavBarMenu(tabList: List<String>) {
         // XtraDual: same bottom navigation in Twitch and Kick modes (data source
         // switches in the ViewModels); platform is chosen from Accounts.
+        // Saved is Twitch-only for now, so it is hidden in Kick mode.
+        val kickModeMenu = !isTv && com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
+            prefs.getString(C.UI_PLATFORM_MODE, null)
+        ) == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK
         binding.navBar.menu.clear()
         with(binding.navBar) {
             if (isTv) {
@@ -4842,10 +4846,12 @@ class MainActivity : AppCompatActivity() {
                                 }
                             }
                             "3" -> {
-                                if (prefs.getBoolean(C.UI_SAVED_PAGER, true)) {
-                                    menu.add(Menu.NONE, R.id.savedPagerFragment, Menu.NONE, R.string.saved).setIcon(R.drawable.ic_file_download_black_24dp)
-                                } else {
-                                    menu.add(Menu.NONE, R.id.savedMediaFragment, Menu.NONE, R.string.saved).setIcon(R.drawable.ic_file_download_black_24dp)
+                                if (!kickModeMenu) {
+                                    if (prefs.getBoolean(C.UI_SAVED_PAGER, true)) {
+                                        menu.add(Menu.NONE, R.id.savedPagerFragment, Menu.NONE, R.string.saved).setIcon(R.drawable.ic_file_download_black_24dp)
+                                    } else {
+                                        menu.add(Menu.NONE, R.id.savedMediaFragment, Menu.NONE, R.string.saved).setIcon(R.drawable.ic_file_download_black_24dp)
+                                    }
                                 }
                             }
                         }

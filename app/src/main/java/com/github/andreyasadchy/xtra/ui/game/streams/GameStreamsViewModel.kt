@@ -20,7 +20,12 @@ import com.github.andreyasadchy.xtra.repository.GameSortRepository
 import com.github.andreyasadchy.xtra.repository.GraphQLRepository
 import com.github.andreyasadchy.xtra.repository.HelixRepository
 import com.github.andreyasadchy.xtra.repository.SavedFiltersRepository
+import com.github.andreyasadchy.xtra.kick.PlatformMode
+import com.github.andreyasadchy.xtra.kick.api.KickWebsiteApi
+import com.github.andreyasadchy.xtra.kick.datasource.KickStreamsPagingSource
 import com.github.andreyasadchy.xtra.repository.datasource.GameStreamsDataSource
+import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
 import com.github.andreyasadchy.xtra.ui.common.StreamsSortDialog
 import com.github.andreyasadchy.xtra.ui.game.GamePagerFragmentArgs
 import com.github.andreyasadchy.xtra.util.C
@@ -70,8 +75,17 @@ class GameStreamsViewModel(
     private val relevance: Boolean
         get() = sort == StreamsSortDialog.SORT_RELEVANCE && TwitchApiHelper.isLoggedIn(applicationContext)
 
+    // XtraDual: same category page, Kick streams in Kick mode (subcategory = game slug).
+    private val kickMode: Boolean
+        get() = PlatformMode.fromPref(applicationContext.prefs().getString(C.UI_PLATFORM_MODE, null)) == PlatformMode.KICK
+    private val kickApi: KickWebsiteApi by lazy { KickWebsiteApi(OkHttpClient(), Json { ignoreUnknownKeys = true }) }
+
     /** Source of the list with the current sort and filters, also used by the player to load the list again (the other streams, left / right). */
-    fun createSource() = GameStreamsDataSource(
+    fun createSource(): androidx.paging.PagingSource<Int, com.github.andreyasadchy.xtra.model.ui.Stream> {
+        if (kickMode) {
+            return KickStreamsPagingSource(kickApi, subcategory = args.gameSlug ?: args.gameName)
+        }
+        return GameStreamsDataSource(
         gameId = args.gameId,
         gameSlug = args.gameSlug,
         gameName = args.gameName,
@@ -101,7 +115,8 @@ class GameStreamsViewModel(
         helixRepository = helixRepository,
         enableIntegrity = applicationContext.prefs().getBoolean(C.ENABLE_INTEGRITY, false),
         networkLibrary = applicationContext.prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-    )
+        )
+    }
 
     suspend fun getGameSort(id: String): GameSort? {
         return gameSortRepository.getById(id)

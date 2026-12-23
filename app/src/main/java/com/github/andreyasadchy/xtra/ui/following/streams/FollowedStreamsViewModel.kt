@@ -14,7 +14,12 @@ import com.github.andreyasadchy.xtra.XtraApp
 import com.github.andreyasadchy.xtra.repository.GraphQLRepository
 import com.github.andreyasadchy.xtra.repository.HelixRepository
 import com.github.andreyasadchy.xtra.repository.LocalChannelFollowsRepository
+import com.github.andreyasadchy.xtra.kick.PlatformMode
+import com.github.andreyasadchy.xtra.kick.api.KickWebsiteApi
+import com.github.andreyasadchy.xtra.kick.datasource.KickFollowedStreamsPagingSource
 import com.github.andreyasadchy.xtra.repository.datasource.FollowedStreamsDataSource
+import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
 import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.TwitchApiHelper
 import com.github.andreyasadchy.xtra.util.prefs
@@ -53,8 +58,17 @@ class FollowedStreamsViewModel(
         sortState.value = sort
     }
 
+    // XtraDual: same Following streams screen, local Kick follows in Kick mode.
+    private val kickMode: Boolean
+        get() = PlatformMode.fromPref(applicationContext.prefs().getString(C.UI_PLATFORM_MODE, null)) == PlatformMode.KICK
+    private val kickApi: KickWebsiteApi by lazy { KickWebsiteApi(OkHttpClient(), Json { ignoreUnknownKeys = true }) }
+
     /** Source of the list, also used by the player to load the list again (the other streams, left / right). */
-    fun createSource() = FollowedStreamsDataSource(
+    fun createSource(): androidx.paging.PagingSource<Int, com.github.andreyasadchy.xtra.model.ui.Stream> {
+        if (kickMode) {
+            return KickFollowedStreamsPagingSource(applicationContext, kickApi)
+        }
+        return FollowedStreamsDataSource(
         userId = applicationContext.tokenPrefs().getString(C.USER_ID, null),
         localChannelFollowsRepository = localChannelFollowsRepository,
         gqlHeaders = TwitchApiHelper.getGQLAccountHeaders(applicationContext),
@@ -69,7 +83,8 @@ class FollowedStreamsViewModel(
         } else {
             emptyMap()
         },
-    )
+        )
+    }
 
     companion object {
         val FollowedStreamsViewModelFactory = viewModelFactory {

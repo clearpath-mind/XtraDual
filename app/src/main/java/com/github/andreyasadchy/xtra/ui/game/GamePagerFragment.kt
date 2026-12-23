@@ -254,11 +254,15 @@ class GamePagerFragment : BaseNetworkFragment(), Scrollable, FragmentHost, Integ
                     list
                 } else defaultTabs
             }
+            // XtraDual Kick mode: category page shows live streams only (no VODs/clips yet).
+            val kickMode = com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
+                requireContext().prefs().getString(C.UI_PLATFORM_MODE, null)
+            ) == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK
             val tabs = tabList.mapNotNull {
                 val split = it.split(':')
                 val key = split[0]
                 val enabled = split[2] != "0"
-                if (enabled) {
+                if (enabled && (!kickMode || key == "1")) {
                     key
                 } else {
                     null

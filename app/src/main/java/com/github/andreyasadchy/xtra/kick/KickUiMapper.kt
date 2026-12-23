@@ -1,9 +1,12 @@
 package com.github.andreyasadchy.xtra.kick
 
+import com.github.andreyasadchy.xtra.kick.model.KickChannelResponse
 import com.github.andreyasadchy.xtra.kick.model.KickLivestream
+import com.github.andreyasadchy.xtra.kick.model.KickSearchChannel
 import com.github.andreyasadchy.xtra.kick.model.KickSubcategory
 import com.github.andreyasadchy.xtra.model.ui.Game
 import com.github.andreyasadchy.xtra.model.ui.Stream
+import com.github.andreyasadchy.xtra.model.ui.User
 
 /**
  * Maps ported Kick API models onto the existing Twitch UI models so Kick
@@ -46,6 +49,64 @@ object KickUiMapper {
             boxArtURL = item.banner?.imageUrl,
             viewerCount = item.viewers,
             tags = item.tags?.mapNotNull { label -> com.github.andreyasadchy.xtra.model.ui.Tag(id = label, name = label) },
+            platform = PlatformMode.KICK,
+        )
+    }
+
+    /** Live stream of a full channel response (followed-streams / search results). */
+    fun toStream(channel: KickChannelResponse): Stream? {
+        val live = channel.livestream ?: return null
+        val slug = channel.slug ?: return null
+        val category = live.category ?: live.categories?.firstOrNull()
+        return Stream(
+            id = live.id?.toString() ?: slug,
+            channelId = (channel.id ?: channel.userId)?.toString(),
+            channelLogin = slug,
+            channelName = channel.user?.username ?: slug,
+            channelImageURL = channel.user?.profileImage,
+            gameId = category?.id?.toString(),
+            gameSlug = category?.slug,
+            gameName = category?.name,
+            title = live.title,
+            thumbnailURL = live.thumbnail?.imageUrl,
+            createdAt = live.createdAt,
+            viewerCount = live.viewerCount,
+            tags = live.tags,
+            language = live.language,
+            platform = PlatformMode.KICK,
+            playbackUrl = live.playbackUrl ?: channel.playbackUrl,
+        )
+    }
+
+    /** Followed/search channel row from a full channel response (live + offline). */
+    fun toUser(channel: KickChannelResponse): User? {
+        val slug = channel.slug ?: return null
+        val live = channel.livestream
+        return User(
+            id = (channel.id ?: channel.userId)?.toString(),
+            login = slug,
+            name = channel.user?.username ?: slug,
+            profileImageURL = channel.user?.profileImage,
+            followerCount = channel.followersCount,
+            bannerImageURL = channel.bannerUrl,
+            isLive = live != null,
+            liveGame = (live?.category ?: live?.categories?.firstOrNull())?.name,
+            liveViewers = live?.viewerCount,
+            broadcastTitle = live?.title,
+            platform = PlatformMode.KICK,
+        )
+    }
+
+    /** Channel row from website search results. */
+    fun toUser(channel: KickSearchChannel): User? {
+        val slug = channel.slug ?: return null
+        return User(
+            id = (channel.id ?: channel.userId)?.toString(),
+            login = slug,
+            name = channel.user?.username ?: slug,
+            profileImageURL = channel.user?.profileImage,
+            followerCount = channel.followersCount,
+            isLive = channel.isLive == true,
             platform = PlatformMode.KICK,
         )
     }

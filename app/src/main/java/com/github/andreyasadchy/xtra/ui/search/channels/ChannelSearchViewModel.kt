@@ -14,7 +14,12 @@ import com.github.andreyasadchy.xtra.model.ui.RecentSearch
 import com.github.andreyasadchy.xtra.repository.GraphQLRepository
 import com.github.andreyasadchy.xtra.repository.HelixRepository
 import com.github.andreyasadchy.xtra.repository.RecentSearchesRepository
+import com.github.andreyasadchy.xtra.kick.PlatformMode
+import com.github.andreyasadchy.xtra.kick.api.KickWebsiteApi
+import com.github.andreyasadchy.xtra.kick.datasource.KickSearchChannelsPagingSource
 import com.github.andreyasadchy.xtra.repository.datasource.SearchChannelsDataSource
+import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
 import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.TwitchApiHelper
 import com.github.andreyasadchy.xtra.util.prefs
@@ -35,20 +40,28 @@ class ChannelSearchViewModel(
     val query: StateFlow<String> = _query
     val recentSearches = recentSearchesRepository.getAll(RecentSearch.TYPE_CHANNEL)
 
+    // XtraDual: same search screen, Kick results in Kick mode.
+    private val kickMode = PlatformMode.fromPref(applicationContext.prefs().getString(C.UI_PLATFORM_MODE, null)) == PlatformMode.KICK
+    private val kickApi: KickWebsiteApi by lazy { KickWebsiteApi(OkHttpClient(), Json { ignoreUnknownKeys = true }) }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val flow = _query.flatMapLatest { query ->
         Pager(
             PagingConfig(pageSize = 15, prefetchDistance = 5, initialLoadSize = 15)
         ) {
-            SearchChannelsDataSource(
-                query = query,
-                helixHeaders = TwitchApiHelper.getHelixHeaders(applicationContext),
-                helixRepository = helixRepository,
-                gqlHeaders = TwitchApiHelper.getGQLHeaders(applicationContext),
-                graphQLRepository = graphQLRepository,
-                enableIntegrity = applicationContext.prefs().getBoolean(C.ENABLE_INTEGRITY, false),
-                networkLibrary = applicationContext.prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-            )
+            if (kickMode) {
+                KickSearchChannelsPagingSource(kickApi, query)
+            } else {
+                SearchChannelsDataSource(
+                    query = query,
+                    helixHeaders = TwitchApiHelper.getHelixHeaders(applicationContext),
+                    helixRepository = helixRepository,
+                    gqlHeaders = TwitchApiHelper.getGQLHeaders(applicationContext),
+                    graphQLRepository = graphQLRepository,
+                    enableIntegrity = applicationContext.prefs().getBoolean(C.ENABLE_INTEGRITY, false),
+                    networkLibrary = applicationContext.prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
+                )
+            }
         }.flow
     }.cachedIn(viewModelScope)
 
