@@ -101,16 +101,19 @@ class FollowedChannelsAdapter(
                     val context = fragment.requireContext()
                     root.setOnClickListener {
                         if (item.platform == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK) {
-                            // XtraDual interim: Kick channel rows open the Kick player
-                            // when live (unified channel page/player comes next).
+                            // XtraDual: Kick channel rows open the shared player when live.
                             if (item.isLive == true) {
-                                fragment.requireContext().startActivity(
-                                    Intent(fragment.requireContext(), com.github.andreyasadchy.xtra.kick.ui.KickPlayerActivity::class.java).apply {
-                                        putExtra(com.github.andreyasadchy.xtra.kick.ui.KickPlayerActivity.EXTRA_SLUG, item.login.orEmpty())
-                                        putExtra(com.github.andreyasadchy.xtra.kick.ui.KickPlayerActivity.EXTRA_TITLE, item.broadcastTitle.orEmpty())
-                                        putExtra(com.github.andreyasadchy.xtra.kick.ui.KickPlayerActivity.EXTRA_CHANNEL_ID, item.id.orEmpty())
-                                        putExtra(com.github.andreyasadchy.xtra.kick.ui.KickPlayerActivity.EXTRA_BROADCASTER_USER_ID, item.id.orEmpty())
-                                    }
+                                (fragment.activity as? com.github.andreyasadchy.xtra.ui.main.MainActivity)?.startStream(
+                                    com.github.andreyasadchy.xtra.model.ui.Stream(
+                                        id = item.id,
+                                        channelId = item.id,
+                                        channelLogin = item.login,
+                                        channelName = item.name,
+                                        channelImageURL = item.profileImageURL,
+                                        gameName = item.liveGame,
+                                        title = item.broadcastTitle,
+                                        platform = com.github.andreyasadchy.xtra.kick.PlatformMode.KICK,
+                                    )
                                 )
                             } else {
                                 Toast.makeText(context, R.string.kick_no_streams, Toast.LENGTH_SHORT).show()

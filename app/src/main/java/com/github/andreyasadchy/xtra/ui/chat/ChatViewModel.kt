@@ -61,7 +61,18 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import com.github.andreyasadchy.xtra.kick.PlatformMode
+import com.github.andreyasadchy.xtra.kick.api.KickOfficialApiClient
+import com.github.andreyasadchy.xtra.kick.api.KickWebsiteApi
+import com.github.andreyasadchy.xtra.kick.auth.KickTokenStore
+import com.github.andreyasadchy.xtra.kick.chat.KickCentrifugoChatWebSocket
+import com.github.andreyasadchy.xtra.kick.chat.KickChatParser
+import com.github.andreyasadchy.xtra.kick.model.KickMessage
+import com.github.andreyasadchy.xtra.kick.model.KickOfficialPostChatMessageRequest
+import okhttp3.OkHttpClient
 import org.json.JSONObject
+import java.util.UUID
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
@@ -90,6 +101,10 @@ class ChatViewModel(
     private var chatWriteWebSocket: ChatWriteWebSocket? = null
     private var chatReadJob: Job? = null
     private var chatWriteJob: Job? = null
+    // XtraDual Kick live chat state (Centrifugo socket + broadcaster for sending).
+    private var kickSocket: KickCentrifugoChatWebSocket? = null
+    private var kickChatJob: Job? = null
+    private var kickBroadcasterUserId: Long? = null
     private var eventSub: EventSubWebSocket? = null
     private var hermesWebSocket: HermesWebSocket? = null
     private var pubSubJob: Job? = null
@@ -395,6 +410,8 @@ class ChatViewModel(
             coStreamers.value = emptyList()
             startLiveChat(initialChannelId, channelLogin)
             addChatter(channelName)
+            // XtraDual: Kick live chat loads its own history/emotes inline; skip Twitch emote/pinned/recent loads.
+            if (isKickChatMode()) return
             if (applicationContext.resources.getBoolean(R.bool.isTv)) {
                 viewModelScope.launch {
                     kotlinx.coroutines.delay(350L)
@@ -1815,12 +1832,19 @@ class ChatViewModel(
         }
     }
 
+    private fun isKickChatMode(): Boolean =
+        PlatformMode.fromPref(applicationContext.prefs().getString(C.UI_PLATFORM_MODE, null)) == PlatformMode.KICK
+
     fun startLiveChat(channelId: String?, channelLogin: String) {
         stopLiveChat()
         started = true
         ownUserId = applicationContext.tokenPrefs().getString(C.USER_ID, null)
         ownUserLogin = applicationContext.tokenPrefs().getString(C.USERNAME, null)
         activeChannelLogin = channelLogin
+        if (isKickChatMode()) {
+            startKickLiveChat(channelLogin)
+            return
+        }
         val gqlHeaders = TwitchApiHelper.getGQLAccountHeaders(applicationContext)
         val helixHeaders = TwitchApiHelper.getHelixHeaders(applicationContext)
         val networkLibrary = applicationContext.prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP)
@@ -1958,6 +1982,123 @@ class ChatViewModel(
         }
     }
 
+    // ---------- XtraDual Kick live chat (same Chat UI, Centrifugo backend) ----------
+
+    private fun startKickLiveChat(channelLogin: String) {
+        val store = KickTokenStore(applicationContext)
+        ownUserId = store.channelSlug
+        ownUserLogin = store.username
+        activeChannelLogin = channelLogin
+        kickChatJob = viewModelScope.launch {
+            val api = KickWebsiteApi(OkHttpClient(), json)
+            val channel = runCatching { api.getChannel(channelLogin) }.getOrNull() ?: return@launch
+            kickBroadcasterUserId = channel.userId ?: channel.id
+            val chatroomId = channel.chatroom?.id?.toString() ?: return@launch
+            val channelIdStr = (channel.id ?: channel.userId)?.toString()
+            if (!channelIdStr.isNullOrBlank() && applicationContext.prefs().getBoolean(C.CHAT_RECENT, true)) {
+                runCatching { api.getRecentMessages(channelIdStr) }.getOrNull()?.messages
+                    ?.reversed()?.forEach { recent ->
+                        recentKickMessageToChatMessage(recent)?.let { onMessage(it, false) }
+                    }
+            }
+            val clientUuid = UUID.randomUUID().toString()
+            val socket = KickCentrifugoChatWebSocket(
+                okHttpClient = OkHttpClient(),
+                chatroomId = chatroomId,
+                channelId = channelIdStr,
+                fetchConnectionUrl = {
+                    val cid = channelIdStr?.toLongOrNull()
+                    if (cid == null) null else api.fetchRealtimeConnectionUrl(cid, clientUuid)
+                },
+                fetchAuthToken = { api.fetchRealtimeGuestToken(clientUuid) },
+                listener = object : KickCentrifugoChatWebSocket.Listener {
+                    override suspend fun onChatEvent(eventName: String, channelName: String?, messageJson: String) {
+                        if (!eventName.contains("ChatMessageEvent")) return
+                        val parsed = runCatching {
+                            KickChatParser.parseChatMessage(json.parseToJsonElement(messageJson).jsonObject)
+                        }.getOrNull() ?: return
+                        onMessage(kickMessageToChatMessage(parsed), false)
+                    }
+                },
+            )
+            kickSocket = socket
+            kickChatJob = socket.connect(viewModelScope)
+        }
+    }
+
+    private fun kickMessageToChatMessage(msg: KickChatParser.KickChatMessage): ChatMessage {
+        val emotes = msg.segments.filterIsInstance<KickChatParser.Segment.Emote>().map { seg ->
+            val token = "[emote:${seg.id}:${seg.name}]"
+            val idx = msg.content.indexOf(token)
+            TwitchEmote(
+                id = seg.id,
+                name = seg.name,
+                url1x = seg.url,
+                url2x = seg.url,
+                url3x = seg.url,
+                url4x = seg.url,
+                begin = if (idx >= 0) idx else 0,
+                end = if (idx >= 0) idx + token.length - 1 else 0,
+            )
+        }
+        val timestamp = msg.createdAt?.let {
+            runCatching { java.time.OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull()
+        }
+        return ChatMessage(
+            type = ChatMessage.USER_MESSAGE,
+            id = msg.id,
+            userId = msg.senderId,
+            userLogin = msg.senderSlug,
+            userName = msg.senderUsername,
+            message = msg.content,
+            color = msg.color,
+            emotes = emotes.ifEmpty { null },
+            msgId = msg.id,
+            timestamp = timestamp,
+        )
+    }
+
+    private fun recentKickMessageToChatMessage(msg: KickMessage): ChatMessage? {
+        val text = msg.content ?: msg.message ?: msg.text ?: msg.body ?: return null
+        val id = msg.id ?: return null
+        return kickMessageToChatMessage(
+            KickChatParser.KickChatMessage(
+                id = id,
+                chatroomId = msg.chatroomId?.toString(),
+                content = text,
+                segments = KickChatParser.segmentize(text),
+                senderId = msg.sender?.id?.toString(),
+                senderUsername = msg.sender?.username ?: msg.sender?.slug ?: "",
+                senderSlug = msg.sender?.slug,
+                color = null,
+                badgeLabels = emptyList(),
+                createdAt = msg.createdAt,
+                isReply = msg.type == "reply",
+                replyToMessageId = null,
+                originalSenderUsername = null,
+            )
+        )
+    }
+
+    private fun sendKickMessage(message: CharSequence) {
+        val text = message.trim().toString()
+        if (text.isEmpty() || text.startsWith("/")) return
+        val token = KickTokenStore(applicationContext).accessToken?.takeIf { it.isNotBlank() } ?: return
+        val broadcaster = kickBroadcasterUserId ?: return
+        viewModelScope.launch {
+            runCatching {
+                KickOfficialApiClient(OkHttpClient(), json).postChatMessage(
+                    accessToken = token,
+                    request = KickOfficialPostChatMessageRequest(
+                        broadcasterUserId = broadcaster,
+                        content = text,
+                        type = "user",
+                    ),
+                )
+            }
+        }
+    }
+
     fun stopLiveChat() {
         if (hybridReplayActive) {
             hybridReplayActive = false
@@ -1965,6 +2106,13 @@ class ChatViewModel(
             chatReplayManager?.stop()
             chatReplayManager = null
         }
+        kickSocket?.let { socket ->
+            val job = kickChatJob
+            kickChatJob?.cancel()
+            MainScope().launch(Dispatchers.IO) { socket.disconnect(job) }
+        }
+        kickSocket = null
+        kickBroadcasterUserId = null
         synchronized(liveBackupBuffer) { liveBackupBuffer.clear() }
         clearDelayedMessages()
         resetSlowChat()
@@ -3092,6 +3240,10 @@ class ChatViewModel(
     }
 
     fun send(message: CharSequence, replyId: String?, networkLibrary: String?, gqlHeaders: Map<String, String>, helixHeaders: Map<String, String>, accountId: String?, channelId: String?, channelLogin: String?, useApiCommands: Boolean, useApiChatMessages: Boolean, enableIntegrity: Boolean) {
+        if (isKickChatMode()) {
+            sendKickMessage(message)
+            return
+        }
         if (!message.startsWith("/")) {
             // statistics of the TV home
             com.github.andreyasadchy.xtra.ui.tv.TvStats.addMessage(applicationContext)

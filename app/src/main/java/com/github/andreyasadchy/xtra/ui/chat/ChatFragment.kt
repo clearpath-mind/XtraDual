@@ -1355,7 +1355,11 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
         val channelLogin = requireArguments().getString(KEY_CHANNEL_LOGIN)
         if (channelLogin != null) {
             viewModel.startLiveChat(channelId, channelLogin)
-            if (requireContext().prefs().getBoolean(C.CHAT_RECENT, true)) {
+            // XtraDual: Kick history is loaded by the Kick chat branch itself.
+            val kickMode = com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
+                requireContext().prefs().getString(C.UI_PLATFORM_MODE, null)
+            ) == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK
+            if (!kickMode && requireContext().prefs().getBoolean(C.CHAT_RECENT, true)) {
                 viewModel.loadRecentMessages(
                     requireContext().prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
                     requireContext().prefs().getBoolean(C.CHAT_USE_GQL_RECENT_MESSAGES, true),

@@ -95,6 +95,24 @@ import java.util.Collections
 import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
 
+/** XtraDual: recursively removes a preference by key (Kick-mode settings filtering). */
+private fun androidx.preference.PreferenceGroup.removePreferenceByKeyRecursive(key: String): Boolean {
+    for (i in 0 until preferenceCount) {
+        val pref = getPreference(i)
+        if (pref.key == key) return removePreference(pref)
+        if (pref is androidx.preference.PreferenceGroup && pref.removePreferenceByKeyRecursive(key)) return true
+    }
+    return false
+}
+
+/** XtraDual: removes now-empty preference categories after filtering (e.g. Adblock in Kick mode). */
+private fun androidx.preference.PreferenceGroup.removeEmptyCategories() {
+    val empty = (0 until preferenceCount).map { getPreference(it) }
+        .filterIsInstance<androidx.preference.PreferenceCategory>()
+        .filter { it.preferenceCount == 0 }
+    empty.forEach { removePreference(it) }
+}
+
 class SettingsActivity : AppCompatActivity() {
 
     override fun attachBaseContext(newBase: android.content.Context) {
@@ -729,6 +747,74 @@ class SettingsActivity : AppCompatActivity() {
             // TV: one category of the left column (same keys, same actions as the root screen)
             val tvXml = arguments?.getInt(ARG_TV_XML, 0) ?: 0
             setPreferencesFromResource(if (tvXml != 0) tvXml else R.xml.root_preferences, rootKey)
+            // XtraDual unified settings: in Kick mode (mobile) the same Settings
+            // screen hides Twitch-only entries and gains a Kick category.
+            val kickMode = !resources.getBoolean(R.bool.isTv) &&
+                com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
+                    requireContext().prefs().getString(C.UI_PLATFORM_MODE, null)
+                ) == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK
+            if (kickMode) {
+                listOf(
+                    "adblock_settings", "mobile_show_adblock_badge", "player_use_custom_proxy",
+                    "custom_proxy_settings", "player_use_stream_proxy", "stream_proxy_settings",
+                    "mobile_live_dvr", "tv_vod_audio_recovery", "tv_sync_vod_history", "tv_clips_autoplay",
+                    "api_token_settings", "tv_favorites", "tv_blacklist",
+                ).forEach { preferenceScreen.removePreferenceByKeyRecursive(it) }
+                preferenceScreen.removeEmptyCategories()
+
+                val kickCategory = androidx.preference.PreferenceCategory(requireContext()).apply {
+                    key = "kick_settings_category"
+                    setTitle(R.string.kick)
+                }
+                preferenceScreen.addPreference(kickCategory)
+                val kickTokenStore = com.github.andreyasadchy.xtra.kick.auth.KickTokenStore(requireContext())
+                val statusPref = Preference(requireContext()).apply {
+                    key = "kick_account_status"
+                    setTitle(R.string.kick_account)
+                    summary = when {
+                        kickTokenStore.isLoggedIn -> kickTokenStore.username ?: getString(R.string.kick_account)
+                        com.github.andreyasadchy.xtra.kick.auth.KickOAuthConfig.isLoginConfigured ->
+                            getString(R.string.kick_not_logged_in)
+                        else -> getString(R.string.kick_login_not_configured)
+                    }
+                }
+                kickCategory.addPreference(statusPref)
+                val followsPref = Preference(requireContext()).apply {
+                    key = "kick_follows_status"
+                    setTitle(R.string.kick_following)
+                    summary = getString(
+                        R.string.kick_following_count,
+                        com.github.andreyasadchy.xtra.kick.follows.KickFollowStore(requireContext()).getAll().size,
+                    )
+                }
+                kickCategory.addPreference(followsPref)
+                val notifSwitch = SwitchPreferenceCompat(requireContext()).apply {
+                    key = "kick_live_notifications"
+                    setTitle(R.string.kick_live_notifications_title)
+                    isChecked = requireContext().prefs().getBoolean("kick_live_notifications", true)
+                }
+                kickCategory.addPreference(notifSwitch)
+                val switchPref = Preference(requireContext()).apply {
+                    key = "kick_switch_to_twitch"
+                    setTitle(R.string.kick_switch_to_twitch)
+                    setOnPreferenceClickListener {
+                        requireContext().prefs().edit()
+                            .putString(
+                                C.UI_PLATFORM_MODE,
+                                com.github.andreyasadchy.xtra.kick.PlatformMode.TWITCH.name.lowercase(),
+                            )
+                            .apply()
+                        startActivity(
+                            Intent(requireContext(), MainActivity::class.java).apply {
+                                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                            }
+                        )
+                        requireActivity().finish()
+                        true
+                    }
+                }
+                kickCategory.addPreference(switchPref)
+            }
             findPreference<Preference>("adblock_settings")?.setOnPreferenceClickListener {
                 findNavController().navigate(SettingsNavGraphDirections.actionGlobalAdblockSettingsFragment())
                 true
@@ -1831,6 +1917,19 @@ class SettingsActivity : AppCompatActivity() {
     class ChatSettingsFragment : MaterialPreferenceFragment() {
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             setPreferencesFromResource(R.xml.chat_preferences, rootKey)
+            // XtraDual: hide Twitch chat-transport/recent settings in Kick mode
+            // (Kick chat uses Centrifugo + its own history; the rest applies to both).
+            if (!resources.getBoolean(R.bool.isTv) &&
+                com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
+                    requireContext().prefs().getString(C.UI_PLATFORM_MODE, null)
+                ) == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK
+            ) {
+                listOf(
+                    "chat_use_websocket", "chat_use_ssl", "chat_pubsub_enabled",
+                    "chat_recent", "chat_use_gql_recent_messages", "chat_recent_messages_url", "chat_recent_limit",
+                ).forEach { preferenceScreen.removePreferenceByKeyRecursive(it) }
+                preferenceScreen.removeEmptyCategories()
+            }
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
                 findPreference<ListPreference>(C.CHAT_IMAGE_LIBRARY)?.apply {
                     setEntries(R.array.imageLibraryEntriesNoWebp)
@@ -1987,6 +2086,17 @@ class SettingsActivity : AppCompatActivity() {
 
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             setPreferencesFromResource(R.xml.player_preferences, rootKey)
+            // XtraDual: VOD-only player settings do not apply to Kick live playback.
+            if (!resources.getBoolean(R.bool.isTv) &&
+                com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
+                    requireContext().prefs().getString(C.UI_PLATFORM_MODE, null)
+                ) == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK
+            ) {
+                listOf(C.PLAYER_DEFAULT_VOD_QUALITY, "delete_video_positions").forEach {
+                    preferenceScreen.removePreferenceByKeyRecursive(it)
+                }
+                preferenceScreen.removeEmptyCategories()
+            }
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !requireActivity().packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
                 findPreference<SwitchPreferenceCompat>(C.PLAYER_BACKGROUND_AUDIO_PIP_CLOSED)?.isVisible = false
                 findPreference<SwitchPreferenceCompat>(C.PLAYER_BACKGROUND_AUDIO_PIP_LOCKED)?.isVisible = false

@@ -2078,20 +2078,32 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                 }
             }
             if (playbackService?.type != BasePlaybackService.OFFLINE_VIDEO) {
-                viewModel.isFollowingChannel(
-                    requireContext().tokenPrefs().getString(C.USER_ID, null),
-                    playbackService?.channelId,
-                    playbackService?.channelLogin,
-                    requireContext().prefs().getString(C.UI_FOLLOW_BUTTON, "0")?.toIntOrNull() ?: 0,
-                    requireContext().prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                    TwitchApiHelper.getGQLAccountHeaders(requireContext()),
-                    TwitchApiHelper.getHelixHeaders(requireContext()),
-                )
+                // XtraDual: in Kick mode the follow state is the local Kick follow
+                // list; Twitch follow/stream-info requests would hit the wrong platform.
+                val kickMode = com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
+                    requireContext().prefs().getString(C.UI_PLATFORM_MODE, null)
+                ) == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK
+                if (kickMode) {
+                    viewModel.setFollowing(
+                        com.github.andreyasadchy.xtra.kick.follows.KickFollowStore(requireContext())
+                            .isFollowing(playbackService?.channelLogin.orEmpty())
+                    )
+                } else {
+                    viewModel.isFollowingChannel(
+                        requireContext().tokenPrefs().getString(C.USER_ID, null),
+                        playbackService?.channelId,
+                        playbackService?.channelLogin,
+                        requireContext().prefs().getString(C.UI_FOLLOW_BUTTON, "0")?.toIntOrNull() ?: 0,
+                        requireContext().prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
+                        TwitchApiHelper.getGQLAccountHeaders(requireContext()),
+                        TwitchApiHelper.getHelixHeaders(requireContext()),
+                    )
+                }
                 when (playbackService?.type) {
                     BasePlaybackService.STREAM -> {
                         viewModel.loadMutedSegments(null, null, emptyMap(), emptyMap())
                         playbackService?.channelLogin?.let {
-                            viewModel.loadStreamInfo(
+                            if (!kickMode) viewModel.loadStreamInfo(
                                 channelId = playbackService?.channelId,
                                 channelLogin = it,
                                 // TV: a stream opened without its start (multi-stream...) loads its details for the timeline
@@ -2605,6 +2617,25 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                         follow.visibility = View.VISIBLE
                         follow.setOnClickListener {
                             showController(force = true)
+                            // XtraDual: Kick follows are local (no Twitch account follow).
+                            if (com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
+                                    requireContext().prefs().getString(C.UI_PLATFORM_MODE, null)
+                                ) == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK
+                            ) {
+                                val login = playbackService?.channelLogin.orEmpty()
+                                val nowFollowing = com.github.andreyasadchy.xtra.kick.follows.KickFollowStore(requireContext()).toggle(
+                                    com.github.andreyasadchy.xtra.kick.follows.KickFollow(
+                                        slug = login,
+                                        username = playbackService?.channelName ?: login,
+                                        addedAtMs = System.currentTimeMillis(),
+                                    )
+                                )
+                                viewModel.setFollowing(nowFollowing)
+                                if (nowFollowing) {
+                                    com.github.andreyasadchy.xtra.kick.follows.KickLiveCheckWorker.enqueue(requireContext())
+                                }
+                                return@setOnClickListener
+                            }
                             viewModel.isFollowing.value?.let {
                                 if (it) {
                                     requireContext().getAlertDialogBuilder()

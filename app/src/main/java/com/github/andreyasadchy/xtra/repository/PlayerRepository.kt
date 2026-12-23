@@ -20,6 +20,9 @@ import com.github.andreyasadchy.xtra.db.TranslatedChannelsDao
 import com.github.andreyasadchy.xtra.db.VideoPositionsDao
 import com.github.andreyasadchy.xtra.db.VideoSwapDao
 import com.github.andreyasadchy.xtra.graphql.StreamPlaybackAccessTokenQuery
+import com.github.andreyasadchy.xtra.kick.PlatformMode
+import com.github.andreyasadchy.xtra.kick.api.KickWebsiteApi
+import java.io.IOException
 import com.github.andreyasadchy.xtra.graphql.type.BadgeImageSize
 import com.github.andreyasadchy.xtra.graphql.type.EmoteType
 import com.github.andreyasadchy.xtra.model.PlaybackState
@@ -98,6 +101,14 @@ class PlayerRepository(
 ) {
 
     suspend fun loadStreamPlaylistUrl(context: Context, networkLibrary: String?, gqlHeaders: Map<String, String>, channelLogin: String, platform: String?, playerType: String?, supportedCodecs: String?, proxyPlaybackAccessToken: Boolean, proxyHost: String?, proxyPort: Int?, proxyUser: String?, proxyPassword: String?, proxyTimeout: Int?, enableIntegrity: Boolean, deviceIdOverride: String? = null, playSessionId: String? = null): String = withContext(Dispatchers.IO) {
+        // XtraDual: in Kick mode every live-playback caller (ExoPlayer/MediaPlayer
+        // services, multistream tiles, prefetch, downloads) gets the signed Kick
+        // HLS playlist instead of a Twitch usher URL. Signed URL is never logged.
+        if (PlatformMode.fromPref(context.prefs().getString(C.UI_PLATFORM_MODE, null)) == PlatformMode.KICK) {
+            val channel = KickWebsiteApi(okHttpClient.value, json).getChannel(channelLogin)
+            return@withContext channel.livestream?.playbackUrl ?: channel.playbackUrl
+                ?: throw IOException("Kick channel $channelLogin is not live")
+        }
         val platform = platform?.takeIf { it.isNotBlank() } ?: "web"
         val playerType = playerType?.takeIf { it.isNotBlank() } ?: "site"
         val accessToken = loadStreamPlaybackAccessToken(context, networkLibrary, gqlHeaders, channelLogin, platform, playerType, proxyPlaybackAccessToken, proxyHost, proxyPort, proxyUser, proxyPassword, proxyTimeout, enableIntegrity, deviceIdOverride).let { token ->

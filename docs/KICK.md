@@ -8,14 +8,15 @@ with a separate native **Kick** section (mobile first; TV later), ported from
 
 | Area | Where | Notes |
 |---|---|---|
-| Browse | `kick/ui/KickHomeScreen.kt` (in `KickHomeFragment`) | Live streams (`kick.com/stream/livestreams/en`), categories (`kick.com/api/v1/subcategories`), website search (`kick.com/api/search`) |
-| Playback | `kick/ui/KickPlayerActivity.kt` | Media3/ExoPlayer HLS from the signed `playback_url` (`kick.com/api/v2/channels/{slug}`); refreshed on open. Signed URLs are never logged/stored |
+| Browse | Shared Twitch fragments + Kick paging sources (`kick/datasource/KickPagingSources.kt`, `kick/KickUiMapper.kt`) | Same toolbar/tabs/cards as Twitch; Popular/Games/Following/Search/category pages switch data source by platform mode. Live streams (`kick.com/stream/livestreams/en`), categories (`kick.com/api/v1/subcategories`), website search (`kick.com/api/search`) |
+| Playback | Shared `PlayerFragment` via `PlayerRepository.loadStreamPlaylistUrl` Kick branch | Media3/ExoPlayer HLS from the signed `playback_url` (`kick.com/api/v2/channels/{slug}`), fetched fresh on load. Signed URLs are never logged/stored. Twitch stream-info/adblock/DVR paths are skipped in Kick mode |
 | Chat read | `kick/chat/KickCentrifugoChatWebSocket.kt` | Centrifugo (Pusher replacement, Oct 2026): guest-JWT negotiation via `web.kick.com/api/v1/realtime/...`, `Origin: https://kick.com`, subscribe/ping-pong/refresh lifecycle. Recent history via `api/v2/channels/{id}/messages` |
 | Chat send | `kick/api/KickOfficialApiClient.kt` | Official `POST api.kick.com/public/v1/chat` (`chat:write` scope), emote tokens `[emote:id:name]` rendered from `files.kick.com/emotes/<id>/fullsize` |
 | Login | `kick/ui/KickLoginActivity.kt`, `kick/auth/*` | OAuth 2.1 PKCE (S256, `https://localhost/callback`), scopes `user:read chat:write events:subscribe`. Code exchange/refresh/revoke/introspect go through the Xtra-Kick OAuth backend (Node) — the Kick `client_secret` lives only there. Tokens stored AES-GCM encrypted (AndroidKeyStore) |
 | Follows | `kick/follows/KickFollowStore.kt` | Local follows (JSON in private prefs; deliberately outside the Twitch Room DB so no migration risks Twitch data). Following row in Kick home + follow button in player |
 | Notifications | `kick/follows/KickLiveCheckWorker.kt` | WorkManager poll every 15 min (online), notifies once per new stream (keyed by livestream created_at/id) |
-| Entry point | Accounts sheet platform selector | Tap the account avatar → choose **Twitch** or **Kick** at the top of `MobileAccountSheet`. Selection persists (`C.UI_PLATFORM_MODE`); Kick mode = whole-app `kick_nav_graph` (no bottom nav/tab), Twitch mode = unchanged XtraPlus UI. Mobile only; TV accounts untouched. Twitch deep links in Kick mode auto-switch back to Twitch |
+| Entry point | Accounts sheet platform selector | Tap the account avatar → choose **Twitch** or **Kick** at the top of `MobileAccountSheet`. Selection persists (`C.UI_PLATFORM_MODE`); both modes share the same nav graph/bottom tabs/toolbar/player — only data sources and chat backend switch. Mobile only; TV accounts untouched. Twitch deep links in Kick mode auto-switch back to Twitch |
+| Settings | Shared `SettingsActivity` | Same settings screens in both modes. In Kick mode Twitch-only entries are hidden (adblock/proxies/API tokens/DVR/VOD, Twitch chat transport) and a Kick category appears (account status, follows count, live-notification toggle, switch-to-Twitch) |
 
 Data models and parsing utils are ported verbatim from Xtra-Kick (package remapped,
 Hilt stripped); unit tests live in `app/src/test/.../kick/` (chat parser, Centrifugo

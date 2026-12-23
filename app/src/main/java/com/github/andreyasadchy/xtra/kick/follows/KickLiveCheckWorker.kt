@@ -17,7 +17,8 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.github.andreyasadchy.xtra.R
 import com.github.andreyasadchy.xtra.kick.api.KickWebsiteApi
-import com.github.andreyasadchy.xtra.kick.ui.KickPlayerActivity
+import com.github.andreyasadchy.xtra.ui.main.MainActivity
+import com.github.andreyasadchy.xtra.util.prefs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -37,6 +38,7 @@ class KickLiveCheckWorker(
 ) : CoroutineWorker(context, parameters) {
 
     override suspend fun doWork(): Result {
+        if (!context.prefs().getBoolean(KEY_NOTIFICATIONS, true)) return Result.success()
         val store = KickFollowStore(context)
         val follows = store.getAll()
         if (follows.isEmpty()) return Result.success()
@@ -70,23 +72,11 @@ class KickLiveCheckWorker(
                     )
                 )
             }
-            val playerIntent = Intent(context, KickPlayerActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_CLEAR_TOP
-                putExtra(KickPlayerActivity.EXTRA_SLUG, channel.slug ?: follow.slug)
-                putExtra(KickPlayerActivity.EXTRA_TITLE, livestream.title.orEmpty())
-                putExtra(
-                    KickPlayerActivity.EXTRA_PLAYBACK_URL,
-                    livestream.playbackUrl ?: channel.playbackUrl.orEmpty()
-                )
-                putExtra(
-                    KickPlayerActivity.EXTRA_CHANNEL_ID,
-                    (channel.id ?: channel.userId)?.toString().orEmpty()
-                )
-                putExtra(KickPlayerActivity.EXTRA_CHATROOM_ID, channel.chatroom?.id?.toString().orEmpty())
-                putExtra(
-                    KickPlayerActivity.EXTRA_BROADCASTER_USER_ID,
-                    (channel.userId ?: channel.id)?.toString().orEmpty()
-                )
+            // Opens MainActivity, which resolves the slug and starts the shared
+            // player (see MainActivity.handleIntent kick_slug handling).
+            val playerIntent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra(EXTRA_KICK_SLUG, channel.slug ?: follow.slug)
             }
             val notification = NotificationCompat.Builder(context, channelId).apply {
                 setContentTitle(
@@ -114,6 +104,8 @@ class KickLiveCheckWorker(
     companion object {
         private const val CHANNEL_ID = "xtradual_kick_live"
         private const val WORK_NAME = "kick_live_check"
+        const val KEY_NOTIFICATIONS = "kick_live_notifications"
+        const val EXTRA_KICK_SLUG = "kick_slug"
 
         fun enqueue(context: Context) {
             val request = PeriodicWorkRequestBuilder<KickLiveCheckWorker>(15, TimeUnit.MINUTES)

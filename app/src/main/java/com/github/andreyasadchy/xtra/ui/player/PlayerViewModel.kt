@@ -105,6 +105,11 @@ class PlayerViewModel(
     val accountFollowedAtMs: StateFlow<Long?> = _accountFollowedAtMs
     private val _accountFollowKnown = MutableStateFlow(false)
     val accountFollowKnown: StateFlow<Boolean> = _accountFollowKnown
+
+    /** XtraDual: set follow state from local (Kick) follows without a Twitch request. */
+    fun setFollowing(value: Boolean) {
+        _isFollowing.value = value
+    }
     val follow = MutableStateFlow<Pair<Boolean, String?>?>(null)
 
     fun deletePlaybackStates() {

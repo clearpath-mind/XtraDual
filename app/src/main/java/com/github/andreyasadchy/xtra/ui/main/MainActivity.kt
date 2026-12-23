@@ -3130,6 +3130,23 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
+        // XtraDual: Kick live-notification tap carries a kick_slug extra; resolve
+        // it to a shared Stream and open the normal player.
+        val kickSlug = intent?.getStringExtra(
+            com.github.andreyasadchy.xtra.kick.follows.KickLiveCheckWorker.EXTRA_KICK_SLUG
+        )
+        if (!kickSlug.isNullOrBlank()) {
+            lifecycleScope.launch {
+                val api = com.github.andreyasadchy.xtra.kick.api.KickWebsiteApi(
+                    okhttp3.OkHttpClient(),
+                    kotlinx.serialization.json.Json { ignoreUnknownKeys = true },
+                )
+                val stream = runCatching { api.getChannel(kickSlug) }.getOrNull()
+                    ?.let { com.github.andreyasadchy.xtra.kick.KickUiMapper.toStream(it) }
+                if (stream != null) startStream(stream)
+            }
+            return
+        }
         // XtraDual: a Twitch deep link while in Kick mode switches the whole
         // app back to Twitch mode and re-delivers the intent there (the Kick
         // nav graph has no Twitch destinations to handle it).
