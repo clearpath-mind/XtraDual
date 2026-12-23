@@ -83,6 +83,10 @@ class FollowMediaFragment : Fragment(), Scrollable, FragmentHost {
                 }
             }
             val showVideosTab = !TwitchApiHelper.getGQLAccountHeaders(requireContext())[C.HEADER_TOKEN].isNullOrBlank()
+            // XtraDual Kick mode: Following (media) shows live streams + channels only.
+            val kickMode = com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
+                requireContext().prefs().getString(C.UI_PLATFORM_MODE, null)
+            ) == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK
             val tabList = requireContext().prefs().getString(C.UI_FOLLOWING_TABS, null).let { tabPref ->
                 val defaultTabs = C.DEFAULT_FOLLOWING_TABS.split(',')
                 if (tabPref != null) {
@@ -101,7 +105,7 @@ class FollowMediaFragment : Fragment(), Scrollable, FragmentHost {
                 val split = it.split(':')
                 val key = split[0]
                 val enabled = split[2] != "0"
-                if (enabled && (key != "2" || showVideosTab)) {
+                if (enabled && (key != "2" || showVideosTab) && (!kickMode || key == "1" || key == "3")) {
                     key
                 } else {
                     null

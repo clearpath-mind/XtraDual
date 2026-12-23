@@ -2,12 +2,14 @@ package com.github.andreyasadchy.xtra.kick
 
 import com.github.andreyasadchy.xtra.kick.model.KickBrowseLivestream
 import com.github.andreyasadchy.xtra.kick.model.KickChannelResponse
+import com.github.andreyasadchy.xtra.kick.model.KickChannelVideoItem
 import com.github.andreyasadchy.xtra.kick.model.KickLivestream
 import com.github.andreyasadchy.xtra.kick.model.KickSearchChannel
 import com.github.andreyasadchy.xtra.kick.model.KickSubcategory
 import com.github.andreyasadchy.xtra.model.ui.Game
 import com.github.andreyasadchy.xtra.model.ui.Stream
 import com.github.andreyasadchy.xtra.model.ui.User
+import com.github.andreyasadchy.xtra.model.ui.Video
 
 /**
  * Maps ported Kick API models onto the existing Twitch UI models so Kick
@@ -50,6 +52,33 @@ object KickUiMapper {
             boxArtURL = item.banner?.imageUrl,
             viewerCount = item.viewers,
             tags = item.tags?.mapNotNull { label -> com.github.andreyasadchy.xtra.model.ui.Tag(id = label, name = label) },
+            platform = PlatformMode.KICK,
+        )
+    }
+
+    /** Past-stream (VOD) row for the shared channel Videos screen. */
+    fun toVideo(
+        item: KickChannelVideoItem,
+        slug: String,
+        channelName: String?,
+        channelImageURL: String?,
+    ): Video {
+        val category = item.categories?.firstOrNull()
+        return Video(
+            id = item.video?.uuid ?: item.id?.toString(),
+            channelId = item.channelId?.toString(),
+            channelLogin = slug,
+            channelName = channelName ?: slug,
+            channelImageURL = channelImageURL,
+            gameId = category?.id?.toString(),
+            gameSlug = category?.slug,
+            gameName = category?.name,
+            title = item.title,
+            thumbnailURL = item.thumbnail?.imageUrl,
+            createdAt = item.startTime ?: item.createdAt,
+            viewCount = item.views ?: item.viewerCount,
+            durationSeconds = item.duration?.div(1000)?.toInt(),
+            type = "archive",
             platform = PlatformMode.KICK,
         )
     }

@@ -25,7 +25,11 @@ import com.github.andreyasadchy.xtra.repository.ChannelSortRepository
 import com.github.andreyasadchy.xtra.repository.GraphQLRepository
 import com.github.andreyasadchy.xtra.repository.HelixRepository
 import com.github.andreyasadchy.xtra.repository.PlayerRepository
+import com.github.andreyasadchy.xtra.kick.PlatformMode
+import com.github.andreyasadchy.xtra.kick.api.KickWebsiteApi
+import com.github.andreyasadchy.xtra.kick.datasource.KickChannelVideosPagingSource
 import com.github.andreyasadchy.xtra.repository.datasource.ChannelVideosDataSource
+import kotlinx.serialization.json.Json
 import com.github.andreyasadchy.xtra.ui.channel.ChannelPagerFragmentArgs
 import com.github.andreyasadchy.xtra.ui.common.VideosSortDialog
 import com.github.andreyasadchy.xtra.util.C
@@ -66,6 +70,11 @@ class ChannelVideosViewModel(
     val positions = playerRepository.loadVideoPositions()
     val bookmarks = bookmarksRepository.getAllFlow()
 
+    // XtraDual: same channel Videos screen, Kick past streams in Kick mode.
+    private val kickMode: Boolean
+        get() = PlatformMode.fromPref(applicationContext.prefs().getString(C.UI_PLATFORM_MODE, null)) == PlatformMode.KICK
+    private val kickApi: KickWebsiteApi by lazy { KickWebsiteApi(okHttpClient.value, Json { ignoreUnknownKeys = true }) }
+
     val sort: String
         get() = filter.value?.sort ?: VideosSortDialog.SORT_TIME
     val period: String
@@ -78,7 +87,11 @@ class ChannelVideosViewModel(
         Pager(
             PagingConfig(pageSize = 30, prefetchDistance = 3, initialLoadSize = 30)
         ) {
-            ChannelVideosDataSource(
+            if (kickMode) {
+                val slug = args.channelLogin?.takeIf { it.isNotBlank() } ?: args.channelId.orEmpty()
+                KickChannelVideosPagingSource(kickApi, slug, args.channelName, args.channelImage)
+            } else {
+                ChannelVideosDataSource(
                 channelId = args.channelId,
                 channelLogin = args.channelLogin,
                 gqlQueryType = when (type) {
@@ -130,7 +143,8 @@ class ChannelVideosViewModel(
                 helixRepository = helixRepository,
                 enableIntegrity = applicationContext.prefs().getBoolean(C.ENABLE_INTEGRITY, false),
                 networkLibrary = applicationContext.prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-            )
+                )
+            }
         }.flow
     }.cachedIn(viewModelScope)
 

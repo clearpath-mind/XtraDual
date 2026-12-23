@@ -394,7 +394,9 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
                 clearStandalone = false
                 standaloneTab = null
             }
-            val requested = (requestedTab?.also { requestedTab = null } ?: standaloneTab)?.takeIf { it != "2" || showVideosTab }
+            val requested = (requestedTab?.also { requestedTab = null } ?: standaloneTab)?.takeIf {
+                (it != "2" || showVideosTab) && (!kickMode || it == "1" || it == "3")
+            }
             standaloneTab = requested?.takeIf { it !in enabledTabs }
             val headerTabs = if (requested != null && requested !in enabledTabs) listOf(requested) else enabledTabs
 

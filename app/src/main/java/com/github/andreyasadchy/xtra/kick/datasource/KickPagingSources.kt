@@ -9,6 +9,7 @@ import com.github.andreyasadchy.xtra.kick.follows.KickFollowStore
 import com.github.andreyasadchy.xtra.model.ui.Game
 import com.github.andreyasadchy.xtra.model.ui.Stream
 import com.github.andreyasadchy.xtra.model.ui.User
+import com.github.andreyasadchy.xtra.model.ui.Video
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -177,6 +178,27 @@ class KickSearchChannelsPagingSource(
     }
 
     override fun getRefreshKey(state: PagingState<Int, User>): Int? = null
+}
+
+/** Kick past streams (VODs) for the shared channel Videos screen. Single page from the channel videos endpoint. */
+class KickChannelVideosPagingSource(
+    private val api: KickWebsiteApi,
+    private val slug: String,
+    private val channelName: String?,
+    private val channelImageURL: String?,
+) : PagingSource<Int, Video>() {
+
+    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Video> {
+        return try {
+            val items = api.getChannelVideos(slug)
+                .map { KickUiMapper.toVideo(it, slug, channelName, channelImageURL) }
+            LoadResult.Page(data = items, prevKey = null, nextKey = null)
+        } catch (e: Exception) {
+            LoadResult.Error(e)
+        }
+    }
+
+    override fun getRefreshKey(state: PagingState<Int, Video>): Int? = null
 }
 
 /** Kick category search from website search results. */

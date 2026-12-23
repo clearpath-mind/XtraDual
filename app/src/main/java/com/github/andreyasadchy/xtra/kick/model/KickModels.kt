@@ -291,6 +291,41 @@ class KickUser(
             ?: profilePicCamelCase?.takeIf { it.isNotBlank() }
 }
 
+/** One past-stream entry from GET kick.com/api/v2/channels/{slug}/videos (bare array). */
+@Serializable
+class KickChannelVideoItem(
+    val id: Long? = null,
+    val slug: String? = null,
+    @SerialName("channel_id")
+    val channelId: Long? = null,
+    @SerialName("created_at")
+    val createdAt: String? = null,
+    @SerialName("session_title")
+    val title: String? = null,
+    @SerialName("is_live")
+    val isLive: Boolean? = null,
+    @SerialName("start_time")
+    val startTime: String? = null,
+    /** Duration in milliseconds. */
+    val duration: Long? = null,
+    val language: String? = null,
+    @SerialName("viewer_count")
+    val viewerCount: Int? = null,
+    val views: Int? = null,
+    val thumbnail: KickThumbnail? = null,
+    val categories: List<KickCategory>? = null,
+    val video: KickVideoRef? = null,
+)
+
+@Serializable
+class KickVideoRef(
+    val id: Long? = null,
+    val uuid: String? = null,
+    @SerialName("live_stream_id")
+    val liveStreamId: Long? = null,
+    val views: Int? = null,
+)
+
 @Serializable
 class KickMessagesEnvelope(
     val data: KickMessagesData? = null,

@@ -2553,6 +2553,11 @@ class ExoPlayerService : BasePlaybackService() {
                         videoId = videoId,
                         supportedCodecs = prefs().getString(C.TOKEN_SUPPORTED_CODECS, "av1,h265,h264"),
                         enableIntegrity = prefs().getBoolean(C.ENABLE_INTEGRITY, false),
+                        kickChannelLogin = channelLogin?.takeIf {
+                            com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
+                                prefs().getString(C.UI_PLATFORM_MODE, null)
+                            ) == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK
+                        },
                     )
                 } catch (e: Exception) {
                     if (e.message == C.FAILED_INTEGRITY_CHECK) {

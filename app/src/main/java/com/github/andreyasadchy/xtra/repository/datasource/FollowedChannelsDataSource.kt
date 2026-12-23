@@ -233,7 +233,7 @@ class FollowedChannelsDataSource(
      * When [liveFirst] is false: preserves the requested sort order (last broadcast / A-Z / followed date).
      */
     private suspend fun applyLiveStatusAndSort(sorted: List<User>): List<User> {
-        val live = if (!gqlHeaders[C.HEADER_TOKEN].isNullOrBlank()) {
+        var live = if (!gqlHeaders[C.HEADER_TOKEN].isNullOrBlank()) {
             try {
                 graphQLRepository.loadQueryUserFollowedStreams(networkLibrary, gqlHeaders, 100, null)
                     .data?.user?.followedLiveUsers?.edges?.mapNotNull { edge ->
@@ -250,6 +250,7 @@ class FollowedChannelsDataSource(
                                 localFollow = known?.localFollow == true,
                                 liveGame = node.stream?.game?.displayName,
                                 liveViewers = node.stream?.viewersCount ?: 0,
+                                isLive = node.stream != null,
                             )
                         }
                     }.orEmpty()
@@ -257,6 +258,40 @@ class FollowedChannelsDataSource(
                 emptyList()
             }
         } else emptyList()
+        // XtraDual: without an account GQL token (guest/local follows) the enrichment
+        // above never runs, so live channels got no ring/badge. Fall back to Helix
+        // streams by login (works with client-id-only headers).
+        if (live.isEmpty()) {
+            live = try {
+                sorted.mapNotNull { it.login }.chunked(100).flatMap { chunk ->
+                    helixRepository.getStreams(
+                        networkLibrary = networkLibrary,
+                        headers = helixHeaders,
+                        logins = chunk,
+                        limit = 100,
+                    ).data
+                }.mapNotNull { stream ->
+                    val known = sorted.find { it.id == stream.channelId || it.login.equals(stream.channelLogin, true) }
+                    known?.let {
+                        User(
+                            id = known.id,
+                            login = known.login,
+                            name = known.name,
+                            profileImageURL = known.profileImageURL,
+                            lastBroadcast = known.lastBroadcast,
+                            followedAt = known.followedAt,
+                            accountFollow = known.accountFollow,
+                            localFollow = known.localFollow,
+                            liveGame = stream.gameName,
+                            liveViewers = stream.viewerCount ?: 0,
+                            isLive = true,
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                emptyList()
+            }
+        }
         liveIds = if (liveFirst) live.mapNotNull { it.id }.toSet() else emptySet()
         return mergeLiveAndSort(
             sorted = sorted,
@@ -309,6 +344,7 @@ class FollowedChannelsDataSource(
                             localFollow = user.localFollow,
                             liveGame = liveInfo.liveGame,
                             liveViewers = liveInfo.liveViewers,
+                            isLive = true,
                         )
                     } else {
                         user

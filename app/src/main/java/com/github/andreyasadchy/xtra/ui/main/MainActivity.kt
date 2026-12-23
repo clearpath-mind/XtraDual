@@ -4951,10 +4951,18 @@ class MainActivity : AppCompatActivity() {
             val defaultItem = tabList.find { it.split(':')[1] != "0" }?.split(':')[0] ?: "1"
             when {
                 kickModeMobile -> {
+                    // Honour Start-on-Following (0=always, 1=when logged in, 2=never)
+                    // with the Kick login state, mirroring the Twitch branch below.
+                    val kickLoggedIn = com.github.andreyasadchy.xtra.kick.auth.KickTokenStore(this@MainActivity).isLoggedIn
+                    val followDest = if (prefs.getBoolean(C.UI_FOLLOW_PAGER, true)) {
+                        R.id.followPagerFragment
+                    } else {
+                        R.id.followMediaFragment
+                    }
                     it.setStartDestination(
-                        when (defaultItem) {
-                            "0" -> R.id.rootGamesFragment
-                            "2" -> R.id.followPagerFragment
+                        when {
+                            startOnFollowed == 0 || (kickLoggedIn && startOnFollowed == 1) || defaultItem == "2" -> followDest
+                            defaultItem == "0" -> R.id.rootGamesFragment
                             else -> R.id.rootTopFragment
                         }
                     )

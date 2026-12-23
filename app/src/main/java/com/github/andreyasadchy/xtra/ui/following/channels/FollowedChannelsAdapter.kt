@@ -100,34 +100,15 @@ class FollowedChannelsAdapter(
                 if (item != null) {
                     val context = fragment.requireContext()
                     root.setOnClickListener {
-                        if (item.platform == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK) {
-                            // XtraDual: Kick channel rows open the shared player when live.
-                            if (item.isLive == true) {
-                                (fragment.activity as? com.github.andreyasadchy.xtra.ui.main.MainActivity)?.startStream(
-                                    com.github.andreyasadchy.xtra.model.ui.Stream(
-                                        id = item.id,
-                                        channelId = item.id,
-                                        channelLogin = item.login,
-                                        channelName = item.name,
-                                        channelImageURL = item.profileImageURL,
-                                        gameName = item.liveGame,
-                                        title = item.broadcastTitle,
-                                        platform = com.github.andreyasadchy.xtra.kick.PlatformMode.KICK,
-                                    )
-                                )
-                            } else {
-                                Toast.makeText(context, R.string.kick_no_streams, Toast.LENGTH_SHORT).show()
-                            }
-                        } else {
-                            fragment.findNavController().navigate(
-                                ChannelPagerFragmentDirections.actionGlobalChannelPagerFragment(
-                                    channelId = item.id,
-                                    channelLogin = item.login,
-                                    channelName = item.name,
-                                    channelImage = item.profileImage,
-                                )
+                        // XtraDual: channel rows always open the channel page (Kick-aware in Kick mode).
+                        fragment.findNavController().navigate(
+                            ChannelPagerFragmentDirections.actionGlobalChannelPagerFragment(
+                                channelId = item.id,
+                                channelLogin = item.login,
+                                channelName = item.name,
+                                channelImage = item.profileImage,
                             )
-                        }
+                        )
                     }
                     if (com.github.andreyasadchy.xtra.ui.view.TvUi.isTv(context)) {
                         root.setOnLongClickListener {
@@ -139,6 +120,7 @@ class FollowedChannelsAdapter(
                                     channelName = item.name,
                                     channelImageURL = item.profileImageURL,
                                     gameName = item.liveGame,
+                                    platform = item.platform,
                                 )
                             )
                             true
@@ -154,6 +136,7 @@ class FollowedChannelsAdapter(
                                     channelName = item.name,
                                     channelImageURL = item.profileImageURL,
                                     gameName = item.liveGame,
+                                    platform = item.platform,
                                 )
                             )
                             true

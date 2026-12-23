@@ -593,14 +593,14 @@ class ChannelPagerFragment : BaseNetworkFragment(), Scrollable, FragmentHost, In
                     list
                 } else defaultTabs
             }
-            // XtraDual Kick mode: channel page shows About + Chat only (no Twitch videos/clips/schedule yet).
+            // XtraDual Kick mode: channel page shows About + Videos + Chat (no Twitch clips/schedule/suggestions yet).
             val kickMode = !resources.getBoolean(R.bool.isTv) &&
                 PlatformMode.fromPref(requireContext().prefs().getString(C.UI_PLATFORM_MODE, null)) == PlatformMode.KICK
             val tabs = tabList.mapNotNull {
                 val split = it.split(':')
                 val key = split[0]
                 val enabled = split[2] != "0"
-                if (enabled && (!kickMode || key == "4" || key == "3")) {
+                if (enabled && (!kickMode || key == "4" || key == "3" || key == "1")) {
                     key
                 } else {
                     null
