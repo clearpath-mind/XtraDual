@@ -20,6 +20,8 @@ class FollowedVideosDataSource(
     private val helixHeaders: Map<String, String> = emptyMap(),
     private val helixRepository: HelixRepository? = null,
     private val userId: String? = null,
+    // XtraDual: channels followed locally on this device also feed the list (works signed out).
+    private val localChannelFollowsRepository: com.github.andreyasadchy.xtra.repository.LocalChannelFollowsRepository? = null,
 ) : PagingSource<Int, Video>() {
     private var api: String? = null
     private var offset: String? = null
@@ -149,11 +151,21 @@ class FollowedVideosDataSource(
      */
     private suspend fun helixLoad(params: LoadParams<Int>): LoadResult<Int, Video> {
         val repository = helixRepository ?: throw Exception()
-        val uid = userId?.takeIf { it.isNotBlank() } ?: throw Exception()
-        val follows = repository.getUserFollows(networkLibrary, helixHeaders, uid, limit = 100).data
+        // Account follows need a user token; local follows work signed out
+        // (helix /videos is public with the client id).
+        val accountFollows = userId?.takeIf { it.isNotBlank() }?.let { uid ->
+            runCatching { repository.getUserFollows(networkLibrary, helixHeaders, uid, limit = 100).data }.getOrNull()
+        }.orEmpty()
+        val channels: List<Triple<String?, String?, String?>> =
+            if (accountFollows.isNotEmpty()) {
+                accountFollows.map { Triple(it.id, it.login, it.displayName) }
+            } else {
+                localChannelFollowsRepository?.getAll().orEmpty()
+                    .map { Triple(it.userId, it.userLogin, it.userName) }
+            }
         val all = mutableListOf<Video>()
-        for (follow in follows) {
-            val channelId = follow.id ?: continue
+        for ((channelId, _, _) in channels) {
+            channelId?.takeIf { it.isNotBlank() } ?: continue
             val videos = repository.getVideos(
                 networkLibrary = networkLibrary,
                 headers = helixHeaders,

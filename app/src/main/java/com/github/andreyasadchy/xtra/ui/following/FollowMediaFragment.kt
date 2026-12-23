@@ -82,8 +82,7 @@ class FollowMediaFragment : Fragment(), Scrollable, FragmentHost {
                     else -> false
                 }
             }
-            val showVideosTab = !TwitchApiHelper.getGQLAccountHeaders(requireContext())[C.HEADER_TOKEN].isNullOrBlank() ||
-                !TwitchApiHelper.getHelixHeaders(requireContext())[C.HEADER_TOKEN].isNullOrBlank()
+            val showVideosTab = true // videos have a source signed out too (local follows via Helix)
             // XtraDual Kick mode: Following (media) shows live streams + channels only.
             val kickMode = com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
                 requireContext().prefs().getString(C.UI_PLATFORM_MODE, null)

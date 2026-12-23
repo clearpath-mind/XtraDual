@@ -117,12 +117,8 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
     fun selectMenuTab(key: String?): Boolean {
         val b = _binding ?: return false
         if (!isAdded) return false
-        val showVideosTab = !TwitchApiHelper.getGQLAccountHeaders(requireContext())[C.HEADER_TOKEN].isNullOrBlank() ||
-            !TwitchApiHelper.getHelixHeaders(requireContext())[C.HEADER_TOKEN].isNullOrBlank()
-        val kickMode = com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
-            requireContext().prefs().getString(C.UI_PLATFORM_MODE, null)
-        ) == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK
-        if (key == "2" && !showVideosTab && !kickMode) return false
+        val showVideosTab = true // videos have a source signed out too (local follows via Helix)
+        if (key == "2" && !showVideosTab) return false
 
         if (isTv()) {
             val wantedPagerTabs = computeAvailableTvPagerTabs(enabledTabsList, showVideosTab)
@@ -366,8 +362,7 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
                     else -> false
                 }
             }
-            val showVideosTab = !TwitchApiHelper.getGQLAccountHeaders(requireContext())[C.HEADER_TOKEN].isNullOrBlank() ||
-                !TwitchApiHelper.getHelixHeaders(requireContext())[C.HEADER_TOKEN].isNullOrBlank()
+            val showVideosTab = true // videos have a source signed out too (local follows via Helix)
             // XtraDual Kick mode: Following shows live streams + channels only (no games/videos yet).
             val kickMode = com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
                 requireContext().prefs().getString(C.UI_PLATFORM_MODE, null)
@@ -445,8 +440,7 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
     override fun onResume() {
         super.onResume()
         val ctx = context ?: return
-        val showVideosTab = !TwitchApiHelper.getGQLAccountHeaders(ctx)[C.HEADER_TOKEN].isNullOrBlank() ||
-            !TwitchApiHelper.getHelixHeaders(ctx)[C.HEADER_TOKEN].isNullOrBlank()
+        val showVideosTab = true // videos have a source signed out too (local follows via Helix)
         val kickMode = com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
             ctx.prefs().getString(C.UI_PLATFORM_MODE, null)
         ) == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK

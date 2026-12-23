@@ -106,6 +106,8 @@ class FollowedVideosViewModel(
                 helixHeaders = TwitchApiHelper.getHelixHeaders(applicationContext),
                 helixRepository = helixRepository,
                 userId = applicationContext.tokenPrefs().getString(C.USER_ID, null),
+                localChannelFollowsRepository = (applicationContext as? com.github.andreyasadchy.xtra.XtraApp)
+                    ?.xtraModule?.localChannelFollowsRepository,
                 )
             }
         }.flow

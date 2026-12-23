@@ -1,4 +1,4 @@
-# XtraDual 1.3.5-dual
+# XtraDual 1.3.6-dual
 
 XtraDual combines XtraPlus (Twitch, Android TV & Mobile) with native Kick support in one app.
 
@@ -18,7 +18,8 @@ XtraDual combines XtraPlus (Twitch, Android TV & Mobile) with native Kick suppor
 - Following Videos tab now shows on both platforms (Twitch followed videos; Kick shows recent VODs from followed channels), and the Twitch live ring in Following channels is fixed (live-state changes now rebind the rows, with a Helix fallback when GQL live data is unavailable).
 - Fixed Twitch Following Videos staying empty when the GQL followed-videos query fails (e.g. web-only login): it now falls back to Helix videos from followed channels. Twitch live ring also fixed for later pages and via live info now included in the followed-users query itself.
 - More Twitch fixes: Following Videos also falls back when the GQL page is empty, the live ring now counts both the stream flag and viewer count (and matches live entries by login as well as id).
-- Guest stability: Following in Twitch no longer fails when not logged in (a last-broadcast request could abort the whole list). Note: Twitch account follows and followed videos require a Twitch login; without one, Following shows only channels followed locally on the device. Kick follows are local, so Kick mode works signed out.
+- Guest stability: Following in Twitch no longer fails when not logged in (a last-broadcast request could abort the whole list).
+- Following Videos now also works signed out: locally followed Twitch channels feed the list (their public videos via Helix), and the Videos tab is always available when enabled in the tab settings. With a Twitch login, your account follows are used instead. Kick follows are local, so Kick mode works signed out.
 
 ### Install
 - **Direct APK**: download the APK below and install it over the previous version — your settings and accounts are kept.
