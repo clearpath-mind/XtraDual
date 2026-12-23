@@ -50,17 +50,21 @@ class FollowedChannelsDataSource(
                 user.accountFollow = true
                 list.add(user)
             }
-            list.filter { it.lastBroadcast == null || it.profileImageURL == null }.mapNotNull { it.id }.chunked(100).forEach { ids ->
-                val response = graphQLRepository.loadQueryUsersLastBroadcast(networkLibrary, gqlHeaders, ids)
-                if (enableIntegrity) {
-                    response.errors?.find { it.message == C.FAILED_INTEGRITY_CHECK }?.let { return LoadResult.Error(Exception(it.message)) }
-                }
-                response.data?.users?.forEach { user ->
-                    list.find { it.id == user?.id }?.let { item ->
-                        if (item.profileImageURL == null) {
-                            item.profileImageURL = user?.profileImageURL
+            // XtraDual: guest/local-follow only lists have no Twitch token; a failing
+            // last-broadcast query must not kill the whole page (list + live ring).
+            runCatching {
+                list.filter { it.lastBroadcast == null || it.profileImageURL == null }.mapNotNull { it.id }.chunked(100).forEach { ids ->
+                    val response = graphQLRepository.loadQueryUsersLastBroadcast(networkLibrary, gqlHeaders, ids)
+                    if (enableIntegrity) {
+                        response.errors?.find { it.message == C.FAILED_INTEGRITY_CHECK }?.let { return LoadResult.Error(Exception(it.message)) }
+                    }
+                    response.data?.users?.forEach { user ->
+                        list.find { it.id == user?.id }?.let { item ->
+                            if (item.profileImageURL == null) {
+                                item.profileImageURL = user?.profileImageURL
+                            }
+                            item.lastBroadcast = user?.lastBroadcast?.startedAt?.toString()
                         }
-                        item.lastBroadcast = user?.lastBroadcast?.startedAt?.toString()
                     }
                 }
             }
@@ -147,6 +151,8 @@ class FollowedChannelsDataSource(
                     }
                 }
             }
+            // XtraDual: same guard as the append branch - no Twitch token on guest lists.
+            runCatching {
             list.filter {
                 it.lastBroadcast == null || it.profileImageURL == null
             }.mapNotNull { it.id }.chunked(100).forEach { ids ->
@@ -192,6 +198,7 @@ class FollowedChannelsDataSource(
                         }
                     }
                 }
+            }
             }
             var finalNextKey = result?.nextKey
             if (sort == "most_watched") {
