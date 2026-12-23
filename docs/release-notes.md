@@ -1,4 +1,4 @@
-# XtraDual 1.3.3-dual
+# XtraDual 1.3.4-dual
 
 XtraDual combines XtraPlus (Twitch, Android TV & Mobile) with native Kick support in one app.
 
@@ -17,6 +17,7 @@ XtraDual combines XtraPlus (Twitch, Android TV & Mobile) with native Kick suppor
 - Fixed: followed Kick channels open the channel page (no more “No live Kick streams right now” toast), Start-on-Following is honoured in Kick mode, and the player title is now the prominent line above the channel name.
 - Following Videos tab now shows on both platforms (Twitch followed videos; Kick shows recent VODs from followed channels), and the Twitch live ring in Following channels is fixed (live-state changes now rebind the rows, with a Helix fallback when GQL live data is unavailable).
 - Fixed Twitch Following Videos staying empty when the GQL followed-videos query fails (e.g. web-only login): it now falls back to Helix videos from followed channels. Twitch live ring also fixed for later pages and via live info now included in the followed-users query itself.
+- More Twitch fixes: Following Videos also falls back when the GQL page is empty, the live ring now counts both the stream flag and viewer count (and matches live entries by login as well as id).
 
 ### Install
 - **Direct APK**: download the APK below and install it over the previous version — your settings and accounts are kept.

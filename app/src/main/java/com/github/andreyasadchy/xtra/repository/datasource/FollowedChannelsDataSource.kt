@@ -344,8 +344,10 @@ class FollowedChannelsDataSource(
             if (!liveFirst) {
                 if (live.isEmpty()) return sorted
                 val liveById = live.associateBy { it.id }
+                val liveByLogin = live.filter { !it.login.isNullOrBlank() }.associateBy { it.login!!.lowercase() }
                 return sorted.map { user ->
                     val liveInfo = liveById[user.id]
+                        ?: user.login?.lowercase()?.let { liveByLogin[it] }
                     if (liveInfo != null) {
                         User(
                             id = user.id,

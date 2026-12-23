@@ -69,7 +69,8 @@ class FollowedChannelsAdapter(
         private fun bindTv(item: User) {
             with(binding) {
                 val context = fragment.requireContext()
-                val live = item.liveViewers != null
+                // isLive comes from the base query's stream field; liveViewers from enrichment.
+                val live = item.isLive == true || item.liveViewers != null
                 userRing.visibility = if (live) View.VISIBLE else View.INVISIBLE
                 liveBadge.visibility = if (live) View.VISIBLE else View.GONE
                 favoriteStar.visibility = if (com.github.andreyasadchy.xtra.ui.tv.TvFavorites.isFavorite(item.login)) View.VISIBLE else View.GONE
@@ -240,7 +241,7 @@ class FollowedChannelsAdapter(
                     if (isTv) {
                         bindTv(item)
                     } else if (!isTv) {
-                        val live = item.liveViewers != null
+                        val live = item.isLive == true || item.liveViewers != null
                         userRing.visibility = if (live) View.VISIBLE else View.INVISIBLE
                         liveBadge.visibility = if (live) View.VISIBLE else View.GONE
                         favoriteStar.visibility = if (com.github.andreyasadchy.xtra.ui.tv.TvFavorites.isFavorite(item.login)) View.VISIBLE else View.GONE

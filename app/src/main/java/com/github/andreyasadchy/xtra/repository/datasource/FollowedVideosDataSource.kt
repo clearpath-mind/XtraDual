@@ -32,7 +32,7 @@ class FollowedVideosDataSource(
                 LoadResult.Error(e)
             }
         } else {
-            try {
+            val page = try {
                 api = C.GQL
                 loadFromApi(params)
             } catch (e: Exception) {
@@ -40,13 +40,19 @@ class FollowedVideosDataSource(
                     api = C.GQL_PERSISTED_QUERY
                     loadFromApi(params)
                 } catch (e: Exception) {
-                    // XtraDual: fall back to Helix per-channel videos before giving up.
-                    try {
-                        helixLoad(params)
-                    } catch (he: Exception) {
-                        LoadResult.Error(he)
-                    }
+                    null
                 }
+            }
+            // XtraDual: fall back to Helix per-channel videos when GQL failed
+            // OR returned an empty first page.
+            if (page == null || (page is LoadResult.Page && page.data.isEmpty())) {
+                try {
+                    helixLoad(params)
+                } catch (he: Exception) {
+                    page ?: LoadResult.Error(he)
+                }
+            } else {
+                page
             }
         }
     }
