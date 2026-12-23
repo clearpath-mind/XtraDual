@@ -49,6 +49,28 @@ class KickFollowStore(context: Context) {
         }
     }
 
+    fun getFollowedGameSlugs(): Set<String> =
+        prefs.getStringSet(KEY_GAMES, emptySet()) ?: emptySet()
+
+    fun isFollowingGame(slug: String): Boolean =
+        normalize(slug) in getFollowedGameSlugs()
+
+    /** Toggles a local Kick category follow. Returns the new following state. */
+    @Synchronized
+    fun toggleGame(slug: String): Boolean {
+        val key = normalize(slug)
+        val set = getFollowedGameSlugs().toMutableSet()
+        return if (key in set) {
+            set.remove(key)
+            prefs.edit().putStringSet(KEY_GAMES, set).apply()
+            false
+        } else {
+            set.add(key)
+            prefs.edit().putStringSet(KEY_GAMES, set).apply()
+            true
+        }
+    }
+
     @Synchronized
     private fun saveAll(follows: List<KickFollow>) {
         prefs.edit().putString(KEY_FOLLOWS, json.encodeToString(follows)).apply()
@@ -73,6 +95,7 @@ class KickFollowStore(context: Context) {
         private const val PREFS = "kick_follows"
         private const val KEY_FOLLOWS = "follows_json"
         private const val KEY_NOTIFIED = "notified_json"
+        private const val KEY_GAMES = "game_follows"
 
         fun normalize(slug: String): String = slug.trim().lowercase()
     }

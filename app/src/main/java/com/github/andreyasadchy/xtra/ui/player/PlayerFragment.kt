@@ -2613,7 +2613,11 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                         }
                     }
                     val setting = requireContext().prefs().getString(C.UI_FOLLOW_BUTTON, "0")?.toIntOrNull() ?: 0
-                    if (requireContext().prefs().getBoolean(C.PLAYER_FOLLOW, false) && (setting == 0 || setting == 1)) {
+                    // XtraDual: always offer the follow button in Kick mode (local follows).
+                    val kickMode = com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
+                        requireContext().prefs().getString(C.UI_PLATFORM_MODE, null)
+                    ) == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK
+                    if ((requireContext().prefs().getBoolean(C.PLAYER_FOLLOW, false) || kickMode) && (setting == 0 || setting == 1)) {
                         follow.visibility = View.VISIBLE
                         follow.setOnClickListener {
                             showController(force = true)

@@ -560,8 +560,97 @@ object MobileUi {
         return cur as? MainActivity
     }
 
+    /**
+     * XtraDual: long-press actions for Kick streams. Follows toggle the local
+     * Kick follow list — never TvFollow, which would follow a Twitch account.
+     */
+    private fun showKickStreamActions(activity: MainActivity, stream: Stream) {
+        val name = stream.channelName ?: stream.channelLogin ?: ""
+        val login = stream.channelLogin.orEmpty()
+        val store = com.github.andreyasadchy.xtra.kick.follows.KickFollowStore(activity)
+        val following = store.isFollowing(login)
+        val favorite = TvFavorites.isFavorite(login)
+        val actions = buildList {
+            if (login.isNotBlank()) {
+                add(
+                    MobileBottomSheets.SheetAction(
+                        label = activity.getString(if (favorite) R.string.tv_favorite_remove else R.string.tv_favorite_add),
+                        iconRes = if (favorite) R.drawable.tv_ic_star else R.drawable.tv_ic_star_outline,
+                        highlighted = favorite,
+                    ) {
+                        if (favorite) {
+                            TvFavorites.remove(activity, login)
+                            TvToast.makeText(activity, activity.getString(R.string.tv_favorite_removed, name), Toast.LENGTH_SHORT).show()
+                        } else {
+                            TvFavorites.add(activity, login, stream.channelName)
+                            TvToast.makeText(activity, activity.getString(R.string.tv_favorite_added, name), Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                )
+                add(
+                    MobileBottomSheets.SheetAction(
+                        label = activity.getString(if (following) R.string.unfollow else R.string.follow),
+                        iconRes = if (following) R.drawable.tv_ic_heart else R.drawable.tv_ic_heart_outline,
+                    ) {
+                        val nowFollowing = store.toggle(
+                            com.github.andreyasadchy.xtra.kick.follows.KickFollow(
+                                slug = login,
+                                username = stream.channelName ?: login,
+                                addedAtMs = System.currentTimeMillis(),
+                            )
+                        )
+                        if (nowFollowing) {
+                            com.github.andreyasadchy.xtra.kick.follows.KickLiveCheckWorker.enqueue(activity)
+                        }
+                        TvToast.makeText(
+                            activity,
+                            activity.getString(if (nowFollowing) R.string.now_following else R.string.unfollowed, name),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                )
+                add(
+                    MobileBottomSheets.SheetAction(
+                        label = activity.getString(R.string.tv_open_channel, name),
+                        iconRes = R.drawable.tv_ic_person,
+                    ) {
+                        activity.startStream(stream)
+                    }
+                )
+                add(
+                    MobileBottomSheets.SheetAction(
+                        label = activity.getString(R.string.share),
+                        iconRes = R.drawable.tv_ic_share,
+                    ) {
+                        shareText(activity, "https://kick.com/$login", name)
+                    }
+                )
+            }
+            if (!stream.gameName.isNullOrBlank()) {
+                add(
+                    MobileBottomSheets.SheetAction(
+                        label = activity.getString(R.string.tv_open_category, stream.gameName),
+                        iconRes = R.drawable.tv_ic_gamepad,
+                    ) {
+                        activity.openTvGame(stream.gameId, stream.gameSlug, stream.gameName)
+                    }
+                )
+            }
+        }
+        MobileBottomSheets.showActionSheet(
+            context = activity,
+            title = name.ifBlank { stream.title.orEmpty() },
+            subtitle = stream.title?.trim()?.takeIf { it.isNotEmpty() && !it.equals(name, true) },
+            actions = actions,
+        )
+    }
+
     /** Long-press Material 3 Bottom Sheet for stream and followed-channel cards on mobile. */
     fun showStreamActions(activity: MainActivity, stream: Stream) {
+        if (stream.platform == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK) {
+            showKickStreamActions(activity, stream)
+            return
+        }
         val channelId = stream.channelId
         val name = stream.channelName ?: stream.channelLogin ?: ""
         activity.lifecycleScope.launch {
@@ -708,6 +797,44 @@ object MobileUi {
         onFollowChanged: (() -> Unit)? = null,
     ) {
         val activity = findMainActivity(context) ?: return
+        // XtraDual: Kick category follows are local; TvFollow would follow a Twitch game.
+        if (game.platform == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK) {
+            val slug = (game.slug ?: game.name).orEmpty()
+            val store = com.github.andreyasadchy.xtra.kick.follows.KickFollowStore(activity)
+            val following = store.isFollowingGame(slug)
+            val catName = game.name ?: game.slug ?: ""
+            val actions = buildList {
+                add(
+                    MobileBottomSheets.SheetAction(
+                        label = activity.getString(R.string.tv_open_this_category),
+                        iconRes = R.drawable.tv_ic_gamepad,
+                    ) { onOpenCategory() }
+                )
+                if (slug.isNotBlank()) {
+                    add(
+                        MobileBottomSheets.SheetAction(
+                            label = activity.getString(if (following) R.string.unfollow else R.string.follow),
+                            iconRes = if (following) R.drawable.tv_ic_heart else R.drawable.tv_ic_heart_outline,
+                        ) {
+                            val nowFollowing = store.toggleGame(slug)
+                            TvToast.makeText(
+                                activity,
+                                activity.getString(if (nowFollowing) R.string.now_following else R.string.unfollowed, catName),
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                            onFollowChanged?.invoke()
+                        }
+                    )
+                }
+            }
+            MobileBottomSheets.showActionSheet(
+                context = activity,
+                title = catName,
+                subtitle = null,
+                actions = actions,
+            )
+            return
+        }
         activity.lifecycleScope.launch {
             val canFollow = TvFollow.isEnabled(activity) &&
                 (!game.id.isNullOrBlank() || !game.slug.isNullOrBlank() || !game.name.isNullOrBlank())

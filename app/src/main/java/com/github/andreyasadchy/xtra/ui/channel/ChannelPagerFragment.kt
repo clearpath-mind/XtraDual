@@ -45,8 +45,13 @@ import coil3.request.transformations
 import coil3.transform.CircleCropTransformation
 import com.github.andreyasadchy.xtra.R
 import com.github.andreyasadchy.xtra.databinding.FragmentChannelBinding
+import com.github.andreyasadchy.xtra.kick.KickUiMapper
+import com.github.andreyasadchy.xtra.kick.PlatformMode
+import com.github.andreyasadchy.xtra.kick.api.KickWebsiteApi
 import com.github.andreyasadchy.xtra.model.ui.Stream
 import com.github.andreyasadchy.xtra.model.ui.User
+import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
 import com.github.andreyasadchy.xtra.ui.channel.ChannelPagerViewModel.Companion.ChannelPagerViewModelFactory
 import com.github.andreyasadchy.xtra.ui.common.BaseNetworkFragment
 import com.github.andreyasadchy.xtra.ui.common.FragmentHost
@@ -99,8 +104,34 @@ class ChannelPagerFragment : BaseNetworkFragment(), Scrollable, FragmentHost, In
         return binding.root
     }
 
+    private var kickRedirectDone = false
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        // XtraDual: in Kick mode every navigation to a channel page (search results,
+        // stream avatars, player channel name, chat users) lands here with Kick ids.
+        // The Twitch channel page would look the user up on Twitch ("user doesn't
+        // exist" / wrong person), so resolve the Kick channel instead: live -> shared
+        // player, offline -> notice, then leave this destination.
+        val kickLogin = args.channelLogin
+        if (savedInstanceState == null && !kickRedirectDone && !kickLogin.isNullOrBlank() &&
+            !resources.getBoolean(R.bool.isTv) &&
+            PlatformMode.fromPref(requireContext().prefs().getString(C.UI_PLATFORM_MODE, null)) == PlatformMode.KICK
+        ) {
+            kickRedirectDone = true
+            viewLifecycleOwner.lifecycleScope.launch {
+                val api = KickWebsiteApi(OkHttpClient(), Json { ignoreUnknownKeys = true })
+                val stream = runCatching { api.getChannel(kickLogin) }.getOrNull()
+                    ?.let { KickUiMapper.toStream(it) }
+                if (stream != null) {
+                    (activity as? MainActivity)?.startStream(stream)
+                } else {
+                    Toast.makeText(requireContext(), R.string.kick_no_streams, Toast.LENGTH_SHORT).show()
+                }
+                runCatching { findNavController().popBackStack() }
+            }
+            return
+        }
         if (savedInstanceState == null && resources.getBoolean(R.bool.isTv)) {
             // TV: the focus goes to the first video of the tab shown once it is loaded, else (nothing in the tab) to the
             // first button of the header, it is never left nowhere
