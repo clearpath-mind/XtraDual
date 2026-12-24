@@ -244,7 +244,9 @@ class FollowedChannelsDataSource(
      */
     private suspend fun applyLiveStatusAndSort(sorted: List<User>): List<User> {
         val live = fetchLiveUsers(sorted)
-        liveIds = if (liveFirst) live.mapNotNull { it.id }.toSet() else emptySet()
+        // Ids of the sorted rows shown live (matched by id or login), so append
+        // pages can drop them instead of re-showing the same channel offline.
+        liveIds = if (liveFirst) matchedLiveIds(sorted, live) else emptySet()
         return mergeLiveAndSort(
             sorted = sorted,
             live = live,
@@ -340,6 +342,15 @@ class FollowedChannelsDataSource(
             }
         }
 
+        /** Ids of [sorted] rows that have a live entry (matched by id or login). */
+        internal fun matchedLiveIds(sorted: List<User>, live: List<User>): Set<String> {
+            val liveIds = live.mapNotNull { it.id }.toSet()
+            val liveLogins = live.mapNotNull { it.login?.lowercase() }.toSet()
+            return sorted.filter { user ->
+                user.id in liveIds || user.login?.lowercase()?.let { it in liveLogins } == true
+            }.mapNotNull { it.id }.toSet()
+        }
+
         internal fun mergeLiveAndSort(
             sorted: List<User>,
             live: List<User>,
@@ -374,15 +385,22 @@ class FollowedChannelsDataSource(
                     }
                 }
             }
+            // Exclude matched rows by login too: a live entry whose id differs
+            // from the followed row (matched by login only) must not reappear
+            // in the offline section.
             val liveIds = live.mapNotNull { it.id }.toSet()
+            val liveLogins = live.mapNotNull { it.login?.lowercase() }.toSet()
+            val notLive = { user: User ->
+                user.id !in liveIds && user.login?.lowercase()?.let { it in liveLogins } != true
+            }
             if (order == "asc") {
                 val liveAsc = live.sortedWith(compareBy<User> { it.liveViewers ?: 0 }.thenByDescending { favoriteIndex(it.login) })
-                val restAsc = sorted.filter { it.id !in liveIds }
+                val restAsc = sorted.filter(notLive)
                 return restAsc + liveAsc
             }
             val liveSorted = live.sortedWith(compareBy<User> { favoriteIndex(it.login) }.thenByDescending { it.liveViewers ?: 0 })
             // a stable sort: the favorites first in their order, the others keep the order of the sort
-            val rest = sorted.filter { it.id !in liveIds }.sortedBy { favoriteIndex(it.login) }
+            val rest = sorted.filter(notLive).sortedBy { favoriteIndex(it.login) }
             return liveSorted + rest
         }
     }

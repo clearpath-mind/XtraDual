@@ -1,4 +1,4 @@
-# XtraDual 1.3.6-dual
+# XtraDual 1.3.7-dual
 
 XtraDual combines XtraPlus (Twitch, Android TV & Mobile) with native Kick support in one app.
 
@@ -9,6 +9,9 @@ XtraDual combines XtraPlus (Twitch, Android TV & Mobile) with native Kick suppor
 - Unified Settings: Twitch-only options (adblock, proxies, API tokens, DVR/VOD, Twitch chat transport) are hidden in Kick mode, and a Kick section shows account status, follows, the notification toggle and Switch-to-Twitch.
 
 ### Fixes
+- Fixed a possible duplicate row in Following channels with live-first sorting: a live channel matched by login (whose live entry carries a different id) could also appear again in the offline section. Append pages use the same matched-row set, so live channels no longer reappear offline on later pages.
+- Following Videos / live-ring fallbacks (GQL failure or empty page → Helix, account follows vs. local follows signed out, Helix duration parsing and sorting) are now covered by unit tests, and the dead Videos-tab gating left over from those fixes is removed (behavior unchanged: the Videos tab is always available when enabled).
+
 - Kick streams now show real viewer counts and thumbnails (the previous browse endpoint returned 0 viewers and its thumbnails were rejected by a cache-buster parameter).
 - Player info order is now title first, then channel name, then category.
 - Kick mode now uses the Kick green accent colour throughout the app.

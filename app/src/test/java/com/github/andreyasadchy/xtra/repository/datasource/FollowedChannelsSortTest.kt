@@ -126,4 +126,79 @@ class FollowedChannelsSortTest {
         assertEquals("https://cdn/bob.png", merged[1].profileImageURL)
         assertNull(merged[2].liveViewers)
     }
+
+    @Test
+    fun nonLiveFirstLoginMatchedLiveEntryEnrichesRow() {
+        val baseSorted = FollowedChannelsDataSource.sortBase(sampleChannels, sort = "login", order = "asc")
+        // Live entry carries a different id than the followed row: match by login.
+        val live = listOf(
+            user("999", "BOB", liveGame = "Minecraft", liveViewers = 3_400),
+        )
+        val merged = FollowedChannelsDataSource.mergeLiveAndSort(
+            sorted = baseSorted,
+            live = live,
+            liveFirst = false,
+            order = "asc",
+            favorites = emptyList(),
+        )
+
+        assertEquals(listOf("alice", "bob", "charlie", "diana"), merged.map { it.login })
+        assertEquals(3_400, merged[1].liveViewers)
+        assertEquals("Minecraft", merged[1].liveGame)
+    }
+
+    @Test
+    fun liveFirstDescLoginMatchedLiveEntryDoesNotDuplicate() {
+        val baseSorted = FollowedChannelsDataSource.sortBase(sampleChannels, sort = "last_broadcast", order = "desc")
+        val live = listOf(
+            user("999", "bob", liveGame = "Valorant", liveViewers = 5_000),
+        )
+        val merged = FollowedChannelsDataSource.mergeLiveAndSort(
+            sorted = baseSorted,
+            live = live,
+            liveFirst = true,
+            order = "desc",
+            favorites = emptyList(),
+        )
+
+        // Bob appears once, in the live section; the offline copy is excluded.
+        assertEquals(listOf("bob", "alice", "charlie", "diana"), merged.map { it.login })
+        assertEquals(5_000, merged[0].liveViewers)
+    }
+
+    @Test
+    fun liveFirstAscLoginMatchedLiveEntryDoesNotDuplicate() {
+        val baseSorted = FollowedChannelsDataSource.sortBase(sampleChannels, sort = "last_broadcast", order = "asc")
+        val live = listOf(
+            user("999", "bob", liveGame = "Valorant", liveViewers = 5_000),
+        )
+        val merged = FollowedChannelsDataSource.mergeLiveAndSort(
+            sorted = baseSorted,
+            live = live,
+            liveFirst = true,
+            order = "asc",
+            favorites = emptyList(),
+        )
+
+        // Ascending live-first is the inverse: bob's offline copy must not
+        // show up at the top, only his live entry at the bottom.
+        assertEquals(listOf("charlie", "alice", "diana", "bob"), merged.map { it.login })
+        assertEquals(5_000, merged[3].liveViewers)
+    }
+
+    @Test
+    fun matchedLiveIdsReturnsSortedRowIdsMatchedByIdOrLogin() {
+        val live = listOf(
+            user("2", "alice", liveViewers = 10),
+            user("999", "BOB", liveViewers = 20),
+        )
+        assertEquals(
+            setOf("2", "3"),
+            FollowedChannelsDataSource.matchedLiveIds(sampleChannels, live),
+        )
+        assertEquals(
+            emptySet<String>(),
+            FollowedChannelsDataSource.matchedLiveIds(sampleChannels, emptyList()),
+        )
+    }
 }

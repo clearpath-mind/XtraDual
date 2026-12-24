@@ -68,15 +68,17 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
         else -> getString(R.string.live)
     }
 
-    private fun computeAvailableTvPagerTabs(enabled: List<String>, showVideosTab: Boolean): List<String> {
+    // Videos always have a source (account follows via GQL/Helix, else local
+    // follows via Helix), including signed out and in Kick mode.
+    private fun computeAvailableTvPagerTabs(enabled: List<String>): List<String> {
         val all = buildList {
             addAll(enabled)
             add("1")
-            if (showVideosTab) add("2")
+            add("2")
             add("3")
             add("0")
         }
-        return all.distinct().filter { it != "2" || showVideosTab }
+        return all.distinct()
     }
 
     override fun onViewStateRestored(savedInstanceState: Bundle?) {
@@ -117,11 +119,8 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
     fun selectMenuTab(key: String?): Boolean {
         val b = _binding ?: return false
         if (!isAdded) return false
-        val showVideosTab = true // videos have a source signed out too (local follows via Helix)
-        if (key == "2" && !showVideosTab) return false
-
         if (isTv()) {
-            val wantedPagerTabs = computeAvailableTvPagerTabs(enabledTabsList, showVideosTab)
+            val wantedPagerTabs = computeAvailableTvPagerTabs(enabledTabsList)
             val targetKey = key ?: defaultTabKey
             standaloneTab = key?.takeIf { it !in enabledTabsList }
             val headerTabs = if (standaloneTab != null) listOf(standaloneTab!!) else enabledTabsList
@@ -362,8 +361,7 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
                     else -> false
                 }
             }
-            val showVideosTab = true // videos have a source signed out too (local follows via Helix)
-            // XtraDual Kick mode: Following shows live streams + channels only (no games/videos yet).
+            // XtraDual Kick mode: Following shows live streams + videos + channels (no games yet).
             val kickMode = com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
                 requireContext().prefs().getString(C.UI_PLATFORM_MODE, null)
             ) == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK
@@ -385,7 +383,7 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
                 val split = it.split(':')
                 val key = split[0]
                 val enabled = split[2] != "0"
-                if (enabled && (key != "2" || showVideosTab || kickMode) && (!kickMode || key == "1" || key == "3" || key == "2")) key else null
+                if (enabled && (!kickMode || key == "1" || key == "3" || key == "2")) key else null
             }
             enabledTabsList = enabledTabs
             defaultTabKey = tabList.find { it.split(':')[1] != "0" }?.split(':')[0] ?: "1"
@@ -395,7 +393,7 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
                 standaloneTab = null
             }
             val requested = (requestedTab?.also { requestedTab = null } ?: standaloneTab)?.takeIf {
-                (it != "2" || showVideosTab || kickMode) && (!kickMode || it == "1" || it == "3" || it == "2")
+                (!kickMode || it == "1" || it == "3" || it == "2")
             }
             standaloneTab = requested?.takeIf { it !in enabledTabs }
             val headerTabs = if (requested != null && requested !in enabledTabs) listOf(requested) else enabledTabs
@@ -413,7 +411,7 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
             viewPager.reduceDragSensitivity()
             val targetKey = requested ?: if (firstLaunch || wasClearStandalone) defaultTabKey else null
             if (isTv()) {
-                val allPagerTabs = computeAvailableTvPagerTabs(enabledTabs, showVideosTab)
+                val allPagerTabs = computeAvailableTvPagerTabs(enabledTabs)
                 bindTvPagerAndHeader(allPagerTabs, headerTabs, targetKey)
             } else {
                 bindMobileTabs(headerTabs, targetKey)
@@ -440,7 +438,6 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
     override fun onResume() {
         super.onResume()
         val ctx = context ?: return
-        val showVideosTab = true // videos have a source signed out too (local follows via Helix)
         val kickMode = com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
             ctx.prefs().getString(C.UI_PLATFORM_MODE, null)
         ) == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK
@@ -462,7 +459,7 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
             val split = it.split(':')
             val key = split[0]
             val enabled = split[2] != "0"
-            if (enabled && (key != "2" || showVideosTab || kickMode) && (!kickMode || key == "1" || key == "3" || key == "2")) key else null
+            if (enabled && (!kickMode || key == "1" || key == "3" || key == "2")) key else null
         }
         defaultTabKey = tabList.find { it.split(':')[1] != "0" }?.split(':')[0] ?: "1"
         val req = requestedTab
@@ -475,7 +472,7 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
             selectMenuTab(null)
         } else if (_binding != null && standaloneTab == null) {
             if (isTv()) {
-                val wantedPagerTabs = computeAvailableTvPagerTabs(enabledTabsList, showVideosTab)
+                val wantedPagerTabs = computeAvailableTvPagerTabs(enabledTabsList)
                 if (pagerTabs != wantedPagerTabs) {
                     bindTvPagerAndHeader(wantedPagerTabs, enabledTabsList, defaultTabKey)
                 } else if (shownTabs != enabledTabsList) {

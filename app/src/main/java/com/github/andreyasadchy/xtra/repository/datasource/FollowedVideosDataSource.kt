@@ -7,6 +7,7 @@ import com.github.andreyasadchy.xtra.graphql.type.VideoSort
 import com.github.andreyasadchy.xtra.model.ui.Video
 import com.github.andreyasadchy.xtra.repository.GraphQLRepository
 import com.github.andreyasadchy.xtra.repository.HelixRepository
+import com.github.andreyasadchy.xtra.repository.LocalChannelFollowsRepository
 import com.github.andreyasadchy.xtra.util.C
 
 class FollowedVideosDataSource(
@@ -21,7 +22,7 @@ class FollowedVideosDataSource(
     private val helixRepository: HelixRepository? = null,
     private val userId: String? = null,
     // XtraDual: channels followed locally on this device also feed the list (works signed out).
-    private val localChannelFollowsRepository: com.github.andreyasadchy.xtra.repository.LocalChannelFollowsRepository? = null,
+    private val localChannelFollowsRepository: LocalChannelFollowsRepository? = null,
 ) : PagingSource<Int, Video>() {
     private var api: String? = null
     private var offset: String? = null
@@ -156,13 +157,11 @@ class FollowedVideosDataSource(
         val accountFollows = userId?.takeIf { it.isNotBlank() }?.let { uid ->
             runCatching { repository.getUserFollows(networkLibrary, helixHeaders, uid, limit = 100).data }.getOrNull()
         }.orEmpty()
-        val channels: List<Triple<String?, String?, String?>> =
-            if (accountFollows.isNotEmpty()) {
-                accountFollows.map { Triple(it.id, it.login, it.displayName) }
-            } else {
-                localChannelFollowsRepository?.getAll().orEmpty()
-                    .map { Triple(it.userId, it.userLogin, it.userName) }
-            }
+        val channels = helixChannels(
+            accountFollows.map { Triple(it.id, it.login, it.displayName) },
+            localChannelFollowsRepository?.getAll().orEmpty()
+                .map { Triple(it.userId, it.userLogin, it.userName) },
+        )
         val all = mutableListOf<Video>()
         for ((channelId, _, _) in channels) {
             channelId?.takeIf { it.isNotBlank() } ?: continue
@@ -197,11 +196,7 @@ class FollowedVideosDataSource(
                 )
             }
         }
-        val sortedVideos = if (gqlQuerySort == VideoSort.VIEWS) {
-            all.sortedByDescending { it.viewCount ?: 0 }
-        } else {
-            all.sortedByDescending { it.createdAt.orEmpty() }
-        }
+        val sortedVideos = sortHelixVideos(all, gqlQuerySort)
         return LoadResult.Page(
             data = sortedVideos.take(params.loadSize),
             prevKey = null,
@@ -209,12 +204,28 @@ class FollowedVideosDataSource(
         )
     }
 
-    private fun parseHelixDuration(duration: String?): Int? {
-        if (duration.isNullOrBlank()) return null
-        val hours = Regex("""(\d+)h""").find(duration)?.groupValues?.get(1)?.toIntOrNull() ?: 0
-        val minutes = Regex("""(\d+)m""").find(duration)?.groupValues?.get(1)?.toIntOrNull() ?: 0
-        val seconds = Regex("""(\d+)s""").find(duration)?.groupValues?.get(1)?.toIntOrNull() ?: 0
-        return (hours * 3600 + minutes * 60 + seconds).takeIf { it > 0 }
+    companion object {
+        internal fun parseHelixDuration(duration: String?): Int? {
+            if (duration.isNullOrBlank()) return null
+            val hours = Regex("""(\d+)h""").find(duration)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+            val minutes = Regex("""(\d+)m""").find(duration)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+            val seconds = Regex("""(\d+)s""").find(duration)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+            return (hours * 3600 + minutes * 60 + seconds).takeIf { it > 0 }
+        }
+
+        /** Account follows win when present; local follows feed the list signed out. */
+        internal fun helixChannels(
+            accountFollows: List<Triple<String?, String?, String?>>,
+            localFollows: List<Triple<String?, String?, String?>>,
+        ): List<Triple<String?, String?, String?>> =
+            if (accountFollows.isNotEmpty()) accountFollows else localFollows
+
+        internal fun sortHelixVideos(videos: List<Video>, sort: VideoSort?): List<Video> =
+            if (sort == VideoSort.VIEWS) {
+                videos.sortedByDescending { it.viewCount ?: 0 }
+            } else {
+                videos.sortedByDescending { it.createdAt.orEmpty() }
+            }
     }
 
     override fun getRefreshKey(state: PagingState<Int, Video>): Int? {

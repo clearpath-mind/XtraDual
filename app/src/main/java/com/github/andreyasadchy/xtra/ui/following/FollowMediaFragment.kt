@@ -82,8 +82,7 @@ class FollowMediaFragment : Fragment(), Scrollable, FragmentHost {
                     else -> false
                 }
             }
-            val showVideosTab = true // videos have a source signed out too (local follows via Helix)
-            // XtraDual Kick mode: Following (media) shows live streams + channels only.
+            // XtraDual Kick mode: Following (media) shows live streams + videos + channels.
             val kickMode = com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
                 requireContext().prefs().getString(C.UI_PLATFORM_MODE, null)
             ) == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK
@@ -105,7 +104,7 @@ class FollowMediaFragment : Fragment(), Scrollable, FragmentHost {
                 val split = it.split(':')
                 val key = split[0]
                 val enabled = split[2] != "0"
-                if (enabled && (key != "2" || showVideosTab || kickMode) && (!kickMode || key == "1" || key == "3" || key == "2")) {
+                if (enabled && (!kickMode || key == "1" || key == "3" || key == "2")) {
                     key
                 } else {
                     null
