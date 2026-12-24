@@ -323,6 +323,8 @@ class KickVideoRef(
     val uuid: String? = null,
     @SerialName("live_stream_id")
     val liveStreamId: Long? = null,
+    @SerialName("created_at")
+    val createdAt: String? = null,
     val views: Int? = null,
 )
 

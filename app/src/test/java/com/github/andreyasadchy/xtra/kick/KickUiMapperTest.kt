@@ -2,6 +2,7 @@ package com.github.andreyasadchy.xtra.kick
 
 import com.github.andreyasadchy.xtra.kick.model.KickBrowseLivestream
 import com.github.andreyasadchy.xtra.kick.model.KickChannelResponse
+import com.github.andreyasadchy.xtra.kick.model.KickChannelVideoItem
 import com.github.andreyasadchy.xtra.kick.model.KickLivestream
 import com.github.andreyasadchy.xtra.kick.model.KickSubcategory
 import kotlinx.serialization.json.Json
@@ -96,6 +97,52 @@ class KickUiMapperTest {
             "https://web.kick.com/api/v1/channels/669746/thumbnail.jpeg?height=720",
             stream?.thumbnailURL,
         )
+    }
+
+    @Test
+    fun `normalizeKickDate converts space separated UTC to ISO and passes ISO through`() {
+        assertEquals("2026-12-22T21:06:37Z", KickUiMapper.normalizeKickDate("2026-12-22 21:06:37"))
+        assertEquals("2026-12-22T13:01:06Z", KickUiMapper.normalizeKickDate("2026-12-22T13:01:06Z"))
+        assertEquals(
+            "2026-12-22T21:06:40.000000Z",
+            KickUiMapper.normalizeKickDate("2026-12-22T21:06:40.000000Z"),
+        )
+        assertNull(KickUiMapper.normalizeKickDate(null))
+        assertNull(KickUiMapper.normalizeKickDate("  "))
+    }
+
+    @Test
+    fun `channel video maps space separated start time to ISO createdAt`() {
+        // Real shape of GET /api/v2/channels/{slug}/videos (space-separated UTC).
+        val item: KickChannelVideoItem = json.decodeFromString(
+            """
+            {
+              "id": 145195891,
+              "channel_id": 668,
+              "created_at": "2026-12-22 21:06:40",
+              "session_title": "LiveTitle",
+              "start_time": "2026-12-22 21:06:37",
+              "duration": 38490000,
+              "viewer_count": 16490,
+              "views": 139876,
+              "video": {"id": 140893395, "uuid": "01a29f93-db48-7a41-8128-3baedfebf436", "created_at": "2026-12-22T21:06:40.000000Z", "views": 139876}
+            }
+            """.trimIndent()
+        )
+        val video = KickUiMapper.toVideo(item, slug = "xqc", channelName = "xQc", channelImageURL = null)
+        assertEquals(PlatformMode.KICK, video.platform)
+        assertEquals("2026-12-22T21:06:37Z", video.createdAt)
+        assertEquals(38490, video.durationSeconds)
+        assertEquals(139876, video.viewCount)
+    }
+
+    @Test
+    fun `channel video falls back to nested video created_at`() {
+        val item: KickChannelVideoItem = json.decodeFromString(
+            """{"id": 1, "session_title": "x", "video": {"created_at": "2026-12-22T21:06:40.000000Z"}}"""
+        )
+        val video = KickUiMapper.toVideo(item, slug = "xqc", channelName = null, channelImageURL = null)
+        assertEquals("2026-12-22T21:06:40.000000Z", video.createdAt)
     }
 
     @Test

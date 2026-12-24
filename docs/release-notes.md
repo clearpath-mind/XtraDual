@@ -1,4 +1,4 @@
-# XtraDual 1.3.8-dual
+# XtraDual 1.3.9-dual
 
 XtraDual combines XtraPlus (Twitch, Android TV & Mobile) with native Kick support in one app.
 
@@ -9,6 +9,7 @@ XtraDual combines XtraPlus (Twitch, Android TV & Mobile) with native Kick suppor
 - Unified Settings: Twitch-only options (adblock, proxies, API tokens, DVR/VOD, Twitch chat transport) are hidden in Kick mode, and a Kick section shows account status, follows, the notification toggle and Switch-to-Twitch.
 
 ### Fixes
+- Fixed Kick video cards showing no date: the Kick API returns space-separated UTC timestamps (“2026-12-22 21:06:37”) that the shared card date parser rejected, while Twitch returns ISO-8601. Kick dates are now normalized to ISO-8601 when mapped to the shared video/stream models (with the nested video `created_at` as a fallback), so Kick VOD cards show their date like Twitch ones.
 - Fixed Following for guests (signed out) on Twitch: the live ring/badge in Following channels and the Following Videos list were empty because both fallbacks relied on Helix calls that need a login token. Live status now comes from the public GQL users-by-login query (the same one Following Streams uses signed out), and Following Videos loads each locally followed channel's videos through the public GQL user-videos query. One failing channel no longer empties the whole Videos list, and if every source fails the screen now shows an error instead of a silent empty list.
 - Fixed a possible duplicate row in Following channels with live-first sorting: a live channel matched by login (whose live entry carries a different id) could also appear again in the offline section. Append pages use the same matched-row set, so live channels no longer reappear offline on later pages.
 - Following Videos / live-ring fallbacks (GQL failure or empty page → Helix, account follows vs. local follows signed out, Helix duration parsing and sorting) are now covered by unit tests, and the dead Videos-tab gating left over from those fixes is removed (behavior unchanged: the Videos tab is always available when enabled).

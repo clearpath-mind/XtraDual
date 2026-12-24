@@ -19,6 +19,18 @@ import com.github.andreyasadchy.xtra.model.ui.Video
  */
 object KickUiMapper {
 
+    /**
+     * Kick v2 timestamps are UTC wall-clock without a separator
+     * ("2026-12-22 21:06:37"), which the shared cards' ISO-8601 parser
+     * rejects (no date shown). Normalize to ISO-8601 UTC; values already
+     * in ISO form (browse endpoint) pass through untouched.
+     */
+    internal fun normalizeKickDate(value: String?): String? {
+        val trimmed = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        if (trimmed.contains('T')) return trimmed
+        return trimmed.replace(' ', 'T') + "Z"
+    }
+
     fun toStream(item: KickLivestream): Stream? {
         val channel = item.channel
         val slug = channel?.slug ?: item.channelId?.toString()
@@ -35,7 +47,7 @@ object KickUiMapper {
             gameName = category?.name,
             title = item.title,
             thumbnailURL = item.thumbnail?.imageUrl,
-            createdAt = item.createdAt,
+            createdAt = normalizeKickDate(item.createdAt),
             viewerCount = item.viewerCount,
             tags = item.tags,
             language = item.language,
@@ -75,7 +87,9 @@ object KickUiMapper {
             gameName = category?.name,
             title = item.title,
             thumbnailURL = item.thumbnail?.imageUrl,
-            createdAt = item.startTime ?: item.createdAt,
+            createdAt = normalizeKickDate(item.startTime)
+                ?: normalizeKickDate(item.createdAt)
+                ?: normalizeKickDate(item.video?.createdAt),
             viewCount = item.views ?: item.viewerCount,
             durationSeconds = item.duration?.div(1000)?.toInt(),
             type = "archive",
@@ -96,7 +110,7 @@ object KickUiMapper {
         gameName = item.category?.name,
         title = item.title,
         thumbnailURL = item.thumbnail?.imageUrl,
-        createdAt = item.startTime,
+        createdAt = normalizeKickDate(item.startTime),
         viewerCount = item.viewerCount.takeIf { item.showViewCount },
         tags = item.tags,
         language = item.language,
@@ -121,7 +135,7 @@ object KickUiMapper {
             // thumbnail endpoint yields the current preview frame.
             thumbnailURL = live.thumbnail?.imageUrl
                 ?: channel.id?.let { "https://web.kick.com/api/v1/channels/$it/thumbnail.jpeg?height=720" },
-            createdAt = live.createdAt,
+            createdAt = normalizeKickDate(live.createdAt),
             viewerCount = live.viewerCount,
             tags = live.tags,
             language = live.language,
