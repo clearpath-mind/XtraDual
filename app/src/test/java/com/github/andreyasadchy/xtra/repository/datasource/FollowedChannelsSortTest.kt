@@ -187,6 +187,42 @@ class FollowedChannelsSortTest {
     }
 
     @Test
+    fun liveUsersFromStreamsMatchesByLoginAndDropsUnknownChannels() {
+        val streams = listOf(
+            // Matches bob by login (id differs), case-insensitively.
+            FollowedChannelsDataSource.StreamInfo(id = "999", login = "BOB", game = "Valorant", viewers = 5_000),
+            // Matches alice by id.
+            FollowedChannelsDataSource.StreamInfo(id = "2", login = null, game = "Minecraft", viewers = 10),
+            // Not a followed channel: excluded.
+            FollowedChannelsDataSource.StreamInfo(id = "777", login = "stranger", game = "Chess", viewers = 1),
+        )
+        val live = FollowedChannelsDataSource.liveUsersFromStreams(sampleChannels, streams)
+
+        assertEquals(listOf("3", "2"), live.map { it.id })
+        assertEquals("bob", live[0].login)
+        assertEquals("Valorant", live[0].liveGame)
+        assertEquals(5_000, live[0].liveViewers)
+        assertEquals(true, live[0].isLive)
+        assertEquals("alice", live[1].login)
+        assertEquals(10, live[1].liveViewers)
+    }
+
+    @Test
+    fun liveUsersFromStreamsKeepsKnownRowFields() {
+        val streams = listOf(
+            FollowedChannelsDataSource.StreamInfo(id = "1", login = "charlie", game = null, viewers = null),
+        )
+        val live = FollowedChannelsDataSource.liveUsersFromStreams(sampleChannels, streams)
+
+        assertEquals(1, live.size)
+        // Row fields are carried over from the followed row, not the stream entry.
+        assertEquals("charlie", live[0].login)
+        assertEquals("2024-01-10T00:00:00Z", live[0].followedAt)
+        assertNull(live[0].liveGame)
+        assertEquals(0, live[0].liveViewers)
+    }
+
+    @Test
     fun matchedLiveIdsReturnsSortedRowIdsMatchedByIdOrLogin() {
         val live = listOf(
             user("2", "alice", liveViewers = 10),

@@ -51,6 +51,46 @@ class FollowedVideosDataSourceTest {
     )
 
     @Test
+    fun guestVideoMapsGqlInfoOntoVideoWithChannelFields() {
+        val info = FollowedVideosDataSource.GqlVideoInfo(
+            id = "v1",
+            title = "Title",
+            thumbnailURL = "https://cdn/thumb.jpg",
+            createdAt = "2026-01-02T00:00:00Z",
+            viewCount = 1234,
+            durationSeconds = 3661,
+            type = "ARCHIVE",
+            animatedPreviewURL = "https://cdn/preview.gif",
+            gameId = "g1",
+            gameSlug = "valorant",
+            gameName = "Valorant",
+        )
+        val video = FollowedVideosDataSource.guestVideo(
+            info,
+            channelId = "42",
+            channelLogin = "alice",
+            channelName = "Alice",
+            channelImageURL = "https://cdn/alice.png",
+        )
+
+        assertEquals("v1", video.id)
+        assertEquals("42", video.channelId)
+        assertEquals("alice", video.channelLogin)
+        assertEquals("Alice", video.channelName)
+        assertEquals("https://cdn/alice.png", video.channelImageURL)
+        assertEquals("g1", video.gameId)
+        assertEquals("valorant", video.gameSlug)
+        assertEquals("Valorant", video.gameName)
+        assertEquals("Title", video.title)
+        assertEquals("https://cdn/thumb.jpg", video.thumbnailURL)
+        assertEquals("2026-01-02T00:00:00Z", video.createdAt)
+        assertEquals(1234, video.viewCount)
+        assertEquals(3661, video.durationSeconds)
+        assertEquals("ARCHIVE", video.type)
+        assertEquals("https://cdn/preview.gif", video.animatedPreviewURL)
+    }
+
+    @Test
     fun sortHelixVideosByViewsDescendingWithNullsLast() {
         val videos = listOf(
             video("a", "2026-01-01T00:00:00Z", 10),

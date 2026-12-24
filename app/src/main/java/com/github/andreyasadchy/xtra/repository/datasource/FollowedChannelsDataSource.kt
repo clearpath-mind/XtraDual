@@ -121,11 +121,16 @@ class FollowedChannelsDataSource(
                             id = item.id,
                             login = user.login ?: item.login,
                             name = user.name ?: item.name,
-                            profileImageURL = user.profileImageURL,
+                            profileImageURL = user.profileImageURL ?: item.profileImageURL,
                             lastBroadcast = user.lastBroadcast,
                             followedAt = user.followedAt,
                             accountFollow = true,
                             localFollow = item.localFollow,
+                            // Keep the live state the base query carried; rebuilding
+                            // without it silently drops the ring/badge.
+                            liveGame = user.liveGame ?: item.liveGame,
+                            liveViewers = user.liveViewers ?: item.liveViewers,
+                            isLive = user.isLive == true || item.isLive == true,
                         )
                     )
                     if (item.localFollow && item.id != null && user.login != null && user.name != null
@@ -168,11 +173,16 @@ class FollowedChannelsDataSource(
                                 id = item.id,
                                 login = user?.login ?: item.login,
                                 name = user?.displayName ?: item.name,
-                                profileImageURL = user?.profileImageURL,
+                                profileImageURL = user?.profileImageURL ?: item.profileImageURL,
                                 lastBroadcast = user?.lastBroadcast?.startedAt?.toString(),
                                 followedAt = item.followedAt,
                                 accountFollow = item.accountFollow,
                                 localFollow = item.localFollow,
+                                // This enrichment query has no stream fields; carry
+                                // over any live state already on the row.
+                                liveGame = item.liveGame,
+                                liveViewers = item.liveViewers,
+                                isLive = item.isLive,
                             )
                         )
                         if (item.localFollow && item.id != null && user?.login != null && user.displayName != null
@@ -286,11 +296,44 @@ class FollowedChannelsDataSource(
             }
         } else emptyList()
         // XtraDual: without an account GQL token (guest/local follows) the enrichment
-        // above never runs, so live channels got no ring/badge. Fall back to Helix
-        // streams by login (works with client-id-only headers) whenever no GQL live
-        // entry matches this page, and merge instead of replacing.
+        // above never runs, so live channels got no ring/badge. The public GQL
+        // users-by-login query carries stream info with web headers (the same
+        // mechanism Following Streams uses signed out), so try that first.
+        // Helix streams need a bearer token and stay a signed-in-only fallback.
+        fun hasLiveMatch(): Boolean {
+            val ids = live.mapNotNull { it.id }.toSet()
+            val logins = live.mapNotNull { it.login?.lowercase() }.toSet()
+            return sorted.any {
+                (it.id != null && it.id in ids) ||
+                    it.login?.lowercase()?.let { login -> login in logins } == true
+            }
+        }
+        if (!hasLiveMatch()) {
+            val gqlLive = try {
+                val streamInfos = sorted.mapNotNull { it.login }.chunked(100).flatMap { chunk ->
+                    val response = graphQLRepository.loadQueryUsersStream(networkLibrary, gqlHeaders, logins = chunk)
+                    if (enableIntegrity) {
+                        response.errors?.find { it.message == C.FAILED_INTEGRITY_CHECK }?.let { throw Exception(it.message) }
+                    }
+                    response.data?.users.orEmpty().mapNotNull { user ->
+                        val stream = user?.stream ?: return@mapNotNull null
+                        StreamInfo(
+                            id = user.id,
+                            login = user.login,
+                            game = stream.game?.displayName,
+                            viewers = stream.viewersCount,
+                        )
+                    }
+                }
+                liveUsersFromStreams(sorted, streamInfos)
+            } catch (e: Exception) {
+                emptyList()
+            }
+            val knownIds = live.mapNotNull { it.id }.toSet()
+            live = live + gqlLive.filter { it.id !in knownIds }
+        }
         val liveIdsSoFar = live.mapNotNull { it.id }.toSet()
-        if (sorted.none { it.id != null && it.id in liveIdsSoFar }) {
+        if (!helixHeaders[C.HEADER_TOKEN].isNullOrBlank() && sorted.none { it.id != null && it.id in liveIdsSoFar }) {
             val helixLive = try {
                 sorted.mapNotNull { it.login }.chunked(100).flatMap { chunk ->
                     helixRepository.getStreams(
@@ -341,6 +384,35 @@ class FollowedChannelsDataSource(
                 }
             }
         }
+
+        /** Live info for one channel from the public users-by-login GQL query. */
+        internal data class StreamInfo(
+            val id: String?,
+            val login: String?,
+            val game: String?,
+            val viewers: Int?,
+        )
+
+        /** Live [User] rows for the [sorted] entries present in [streams] (matched by id or login). */
+        internal fun liveUsersFromStreams(sorted: List<User>, streams: List<StreamInfo>): List<User> =
+            streams.mapNotNull { info ->
+                val known = sorted.find {
+                    (info.id != null && it.id == info.id) || it.login.equals(info.login, true)
+                } ?: return@mapNotNull null
+                User(
+                    id = known.id,
+                    login = known.login,
+                    name = known.name,
+                    profileImageURL = known.profileImageURL,
+                    lastBroadcast = known.lastBroadcast,
+                    followedAt = known.followedAt,
+                    accountFollow = known.accountFollow,
+                    localFollow = known.localFollow,
+                    liveGame = info.game,
+                    liveViewers = info.viewers ?: 0,
+                    isLive = true,
+                )
+            }
 
         /** Ids of [sorted] rows that have a live entry (matched by id or login). */
         internal fun matchedLiveIds(sorted: List<User>, live: List<User>): Set<String> {

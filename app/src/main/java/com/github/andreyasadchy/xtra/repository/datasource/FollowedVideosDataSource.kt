@@ -46,13 +46,16 @@ class FollowedVideosDataSource(
                     null
                 }
             }
-            // XtraDual: fall back to Helix per-channel videos when GQL failed
+            // XtraDual: fall back to per-channel videos when GQL failed
             // OR returned an empty first page.
             if (page == null || (page is LoadResult.Page && page.data.isEmpty())) {
                 try {
                     helixLoad(params)
                 } catch (he: Exception) {
-                    page ?: LoadResult.Error(he)
+                    // Everything failed: surface the error instead of a
+                    // silent empty list.
+                    if (page is LoadResult.Page && page.data.isEmpty()) LoadResult.Error(he)
+                    else page ?: LoadResult.Error(he)
                 }
             } else {
                 page
@@ -146,56 +149,75 @@ class FollowedVideosDataSource(
     }
 
     /**
-     * Helix fallback: recent videos of every followed channel (follows from
-     * channels/followed, then videos per channel), merged newest-first.
-     * Single page (no cursor) — only used when both GQL paths fail.
+     * Per-channel fallback: recent videos of every followed channel, merged
+     * newest-first. Single page (no cursor) — only used when both GQL paths fail.
+     *
+     * Account follows are fetched with Helix (needs a user token). Signed out,
+     * local follows are fetched with the public GQL user-videos query (web
+     * headers), the same query the channel Videos tab uses — Helix /videos
+     * rejects client-id-only headers. Each channel is isolated: one failing
+     * channel must not empty the whole list.
      */
     private suspend fun helixLoad(params: LoadParams<Int>): LoadResult<Int, Video> {
-        val repository = helixRepository ?: throw Exception()
-        // Account follows need a user token; local follows work signed out
-        // (helix /videos is public with the client id).
-        val accountFollows = userId?.takeIf { it.isNotBlank() }?.let { uid ->
-            runCatching { repository.getUserFollows(networkLibrary, helixHeaders, uid, limit = 100).data }.getOrNull()
-        }.orEmpty()
+        val repository = helixRepository
+        val accountFollows = if (repository != null) {
+            userId?.takeIf { it.isNotBlank() }?.let { uid ->
+                runCatching { repository.getUserFollows(networkLibrary, helixHeaders, uid, limit = 100).data }.getOrNull()
+            }.orEmpty()
+        } else {
+            emptyList()
+        }
         val channels = helixChannels(
             accountFollows.map { Triple(it.id, it.login, it.displayName) },
             localChannelFollowsRepository?.getAll().orEmpty()
                 .map { Triple(it.userId, it.userLogin, it.userName) },
         )
+        val useHelix = accountFollows.isNotEmpty()
         val all = mutableListOf<Video>()
-        for ((channelId, _, _) in channels) {
-            channelId?.takeIf { it.isNotBlank() } ?: continue
-            val videos = repository.getVideos(
-                networkLibrary = networkLibrary,
-                headers = helixHeaders,
-                channelId = channelId,
-                period = "all",
-                broadcastType = when (gqlQueryType) {
-                    BroadcastType.ARCHIVE -> "archive"
-                    BroadcastType.HIGHLIGHT -> "highlight"
-                    BroadcastType.UPLOAD -> "upload"
-                    else -> "all"
-                },
-                sort = when (gqlQuerySort) {
-                    VideoSort.VIEWS -> "views"
-                    else -> "time"
-                },
-                limit = 30,
-            ).data
-            all += videos.map { v ->
-                Video(
-                    id = v.id,
-                    channelId = v.channelId,
-                    channelLogin = v.channelLogin,
-                    channelName = v.channelName,
-                    title = v.title,
-                    thumbnailURL = v.thumbnailURL,
-                    createdAt = v.createdAt,
-                    viewCount = v.viewCount,
-                    durationSeconds = parseHelixDuration(v.duration),
-                )
-            }
+        var attempted = 0
+        var succeeded = 0
+        for ((channelId, channelLogin, _) in channels) {
+            if (channelId.isNullOrBlank() && channelLogin.isNullOrBlank()) continue
+            attempted++
+            val videos = if (useHelix) {
+                runCatching {
+                    repository!!.getVideos(
+                        networkLibrary = networkLibrary,
+                        headers = helixHeaders,
+                        channelId = channelId!!,
+                        period = "all",
+                        broadcastType = when (gqlQueryType) {
+                            BroadcastType.ARCHIVE -> "archive"
+                            BroadcastType.HIGHLIGHT -> "highlight"
+                            BroadcastType.UPLOAD -> "upload"
+                            else -> "all"
+                        },
+                        sort = when (gqlQuerySort) {
+                            VideoSort.VIEWS -> "views"
+                            else -> "time"
+                        },
+                        limit = 30,
+                    ).data.map { v ->
+                        Video(
+                            id = v.id,
+                            channelId = v.channelId,
+                            channelLogin = v.channelLogin,
+                            channelName = v.channelName,
+                            title = v.title,
+                            thumbnailURL = v.thumbnailURL,
+                            createdAt = v.createdAt,
+                            viewCount = v.viewCount,
+                            durationSeconds = parseHelixDuration(v.duration),
+                        )
+                    }
+                }.getOrNull()
+            } else {
+                runCatching { gqlChannelVideos(channelId, channelLogin) }.getOrNull()
+            } ?: continue
+            succeeded++
+            all += videos
         }
+        if (attempted > 0 && succeeded == 0) throw Exception()
         val sortedVideos = sortHelixVideos(all, gqlQuerySort)
         return LoadResult.Page(
             data = sortedVideos.take(params.loadSize),
@@ -204,7 +226,87 @@ class FollowedVideosDataSource(
         )
     }
 
+    /** One locally followed channel's videos via the public GQL user-videos query. */
+    private suspend fun gqlChannelVideos(channelId: String?, channelLogin: String?): List<Video> {
+        val response = graphQLRepository.loadQueryUserVideos(
+            networkLibrary,
+            gqlHeaders,
+            channelId,
+            channelLogin.takeIf { channelId.isNullOrBlank() },
+            gqlQuerySort,
+            gqlQueryType?.let { listOf(it) },
+            30,
+            null,
+        )
+        if (enableIntegrity) {
+            response.errors?.find { it.message == C.FAILED_INTEGRITY_CHECK }?.let { throw Exception(it.message) }
+        }
+        val data = response.data!!.user!!
+        return data.videos!!.edges.orEmpty().mapNotNull { item ->
+            item?.node?.let { node ->
+                guestVideo(
+                    GqlVideoInfo(
+                        id = node.id,
+                        title = node.title,
+                        thumbnailURL = node.previewThumbnailURL,
+                        createdAt = node.createdAt?.toString(),
+                        viewCount = node.viewCount,
+                        durationSeconds = node.lengthSeconds,
+                        type = node.broadcastType?.toString(),
+                        animatedPreviewURL = node.animatedPreviewURL,
+                        gameId = node.game?.id,
+                        gameSlug = node.game?.slug,
+                        gameName = node.game?.displayName,
+                    ),
+                    channelId = channelId,
+                    channelLogin = data.login,
+                    channelName = data.displayName,
+                    channelImageURL = data.profileImageURL,
+                )
+            }
+        }
+    }
+
     companion object {
+        /** One video row from the public GQL user-videos query (primitives only, for testing). */
+        internal data class GqlVideoInfo(
+            val id: String?,
+            val title: String?,
+            val thumbnailURL: String?,
+            val createdAt: String?,
+            val viewCount: Int?,
+            val durationSeconds: Int?,
+            val type: String?,
+            val animatedPreviewURL: String?,
+            val gameId: String?,
+            val gameSlug: String?,
+            val gameName: String?,
+        )
+
+        internal fun guestVideo(
+            info: GqlVideoInfo,
+            channelId: String?,
+            channelLogin: String?,
+            channelName: String?,
+            channelImageURL: String?,
+        ): Video = Video(
+            id = info.id,
+            channelId = channelId,
+            channelLogin = channelLogin,
+            channelName = channelName,
+            channelImageURL = channelImageURL,
+            gameId = info.gameId,
+            gameSlug = info.gameSlug,
+            gameName = info.gameName,
+            title = info.title,
+            thumbnailURL = info.thumbnailURL,
+            createdAt = info.createdAt,
+            viewCount = info.viewCount,
+            durationSeconds = info.durationSeconds,
+            type = info.type,
+            animatedPreviewURL = info.animatedPreviewURL,
+        )
+
         internal fun parseHelixDuration(duration: String?): Int? {
             if (duration.isNullOrBlank()) return null
             val hours = Regex("""(\d+)h""").find(duration)?.groupValues?.get(1)?.toIntOrNull() ?: 0
