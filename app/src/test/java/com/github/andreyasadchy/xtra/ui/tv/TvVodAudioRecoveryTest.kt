@@ -109,7 +109,8 @@ class TvVodAudioRecoveryTest {
             appendLine("#EXT-X-ENDLIST")
         }
 
-        val probedUrls = mutableListOf<String>()
+        // Probes run on a thread pool; a plain list can lose concurrent adds.
+        val probedUrls = java.util.Collections.synchronizedList(mutableListOf<String>())
         val out = TvVodAudioRecovery.rewriteMediaPlaylist(vodUrl, playlist, session) { unmutedUrl, plainUrl, _, _ ->
             probedUrls.add(unmutedUrl)
             val segNum = Regex("""/(\d+)-unmuted\.ts""").find(unmutedUrl)?.groupValues?.get(1)?.toInt() ?: -1
