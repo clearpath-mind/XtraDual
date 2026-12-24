@@ -10,6 +10,21 @@ import com.github.andreyasadchy.xtra.repository.HelixRepository
 import com.github.andreyasadchy.xtra.repository.LocalChannelFollowsRepository
 import com.github.andreyasadchy.xtra.util.C
 
+/** One video row from the public GQL user-videos query (primitives only, for testing). */
+internal data class GqlVideoInfo(
+    val id: String?,
+    val title: String?,
+    val thumbnailURL: String?,
+    val createdAt: String?,
+    val viewCount: Int?,
+    val durationSeconds: Int?,
+    val type: String?,
+    val animatedPreviewURL: String?,
+    val gameId: String?,
+    val gameSlug: String?,
+    val gameName: String?,
+)
+
 class FollowedVideosDataSource(
     private val gqlQueryType: BroadcastType?,
     private val gqlQuerySort: VideoSort?,
@@ -268,21 +283,6 @@ class FollowedVideosDataSource(
     }
 
     companion object {
-        /** One video row from the public GQL user-videos query (primitives only, for testing). */
-        internal data class GqlVideoInfo(
-            val id: String?,
-            val title: String?,
-            val thumbnailURL: String?,
-            val createdAt: String?,
-            val viewCount: Int?,
-            val durationSeconds: Int?,
-            val type: String?,
-            val animatedPreviewURL: String?,
-            val gameId: String?,
-            val gameSlug: String?,
-            val gameName: String?,
-        )
-
         internal fun guestVideo(
             info: GqlVideoInfo,
             channelId: String?,

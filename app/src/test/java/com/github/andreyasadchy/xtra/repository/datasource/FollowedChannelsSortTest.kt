@@ -188,13 +188,13 @@ class FollowedChannelsSortTest {
 
     @Test
     fun liveUsersFromStreamsMatchesByLoginAndDropsUnknownChannels() {
-        val streams: List<FollowedChannelsDataSource.StreamInfo> = listOf(
+        val streams: List<StreamInfo> = listOf(
             // Matches bob by login (id differs), case-insensitively.
-            FollowedChannelsDataSource.StreamInfo(id = "999", login = "BOB", game = "Valorant", viewers = 5_000),
+            StreamInfo(id = "999", login = "BOB", game = "Valorant", viewers = 5_000),
             // Matches alice by id.
-            FollowedChannelsDataSource.StreamInfo(id = "2", login = null, game = "Minecraft", viewers = 10),
+            StreamInfo(id = "2", login = null, game = "Minecraft", viewers = 10),
             // Not a followed channel: excluded.
-            FollowedChannelsDataSource.StreamInfo(id = "777", login = "stranger", game = "Chess", viewers = 1),
+            StreamInfo(id = "777", login = "stranger", game = "Chess", viewers = 1),
         )
         val live = FollowedChannelsDataSource.liveUsersFromStreams(sampleChannels, streams)
 
@@ -209,8 +209,8 @@ class FollowedChannelsSortTest {
 
     @Test
     fun liveUsersFromStreamsKeepsKnownRowFields() {
-        val streams: List<FollowedChannelsDataSource.StreamInfo> = listOf(
-            FollowedChannelsDataSource.StreamInfo(id = "1", login = "charlie", game = null, viewers = null),
+        val streams: List<StreamInfo> = listOf(
+            StreamInfo(id = "1", login = "charlie", game = null, viewers = null),
         )
         val live = FollowedChannelsDataSource.liveUsersFromStreams(sampleChannels, streams)
 

@@ -52,7 +52,7 @@ class FollowedVideosDataSourceTest {
 
     @Test
     fun guestVideoMapsGqlInfoOntoVideoWithChannelFields() {
-        val info = FollowedVideosDataSource.GqlVideoInfo(
+        val info = GqlVideoInfo(
             id = "v1",
             title = "Title",
             thumbnailURL = "https://cdn/thumb.jpg",

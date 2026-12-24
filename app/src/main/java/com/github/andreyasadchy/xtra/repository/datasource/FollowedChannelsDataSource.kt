@@ -10,6 +10,14 @@ import com.github.andreyasadchy.xtra.repository.LocalChannelFollowsRepository
 import com.github.andreyasadchy.xtra.repository.OfflineVideosRepository
 import com.github.andreyasadchy.xtra.util.C
 
+/** Live info for one channel from the public users-by-login GQL query. */
+internal data class StreamInfo(
+    val id: String?,
+    val login: String?,
+    val game: String?,
+    val viewers: Int?,
+)
+
 class FollowedChannelsDataSource(
     private val sort: String,
     private val order: String,
@@ -384,14 +392,6 @@ class FollowedChannelsDataSource(
                 }
             }
         }
-
-        /** Live info for one channel from the public users-by-login GQL query. */
-        internal data class StreamInfo(
-            val id: String?,
-            val login: String?,
-            val game: String?,
-            val viewers: Int?,
-        )
 
         /** Live [User] rows for the [sorted] entries present in [streams] (matched by id or login). */
         internal fun liveUsersFromStreams(sorted: List<User>, streams: List<StreamInfo>): List<User> =
