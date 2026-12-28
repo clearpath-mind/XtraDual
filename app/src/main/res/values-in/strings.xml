@@ -1654,4 +1654,5 @@
     <string name="player_seek_buttons_summary">Tampilkan label mundur dan maju cepat di samping saat kontrol pemutar terlihat</string>
     <string name="player_swipe_gestures">Gestur geser kecerahan &amp; volume</string>
     <string name="player_swipe_gestures_summary">Geser atas/bawah di sisi kiri untuk kecerahan dan sisi kanan untuk volume (geser ke bawah di tengah untuk memperkecil)</string>
+    <string name="enable_reverse_portrait_orientation">Allow rotating to reverse portrait orientation</string>
 </resources>

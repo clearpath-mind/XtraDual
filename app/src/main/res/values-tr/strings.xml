@@ -1654,4 +1654,5 @@
     <string name="player_seek_buttons_summary">Oynatıcı kontrolleri görünürken yan geri ve ileri sarma etiketlerini göster</string>
     <string name="player_swipe_gestures">Parlaklık ve ses için kaydırma hareketleri</string>
     <string name="player_swipe_gestures_summary">Parlaklık için sol tarafta, ses için sağ tarafta yukarı veya aşağı kaydırın (küçültmek için ortadan aşağı kaydırın)</string>
+    <string name="enable_reverse_portrait_orientation">Allow rotating to reverse portrait orientation</string>
 </resources>

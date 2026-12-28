@@ -1695,4 +1695,5 @@
     <string name="player_seek_buttons_summary">Show the side rewind and fast-forward labels when player controls are visible</string>
     <string name="player_swipe_gestures">Swipe controls for brightness &amp; volume</string>
     <string name="player_swipe_gestures_summary">Swipe up or down on the left side for brightness and on the right side for volume (swipe down in the center to minimize)</string>
+    <string name="enable_reverse_portrait_orientation">Allow rotating to reverse portrait orientation</string>
 </resources>

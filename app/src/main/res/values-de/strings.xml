@@ -1653,4 +1653,5 @@
     <string name="player_seek_buttons_summary">Seitliche Tasten zum Vor- und Zurückspulen anzeigen, wenn die Steuerung sichtbar ist</string>
     <string name="player_swipe_gestures">Wischgesten für Helligkeit &amp; Lautstärke</string>
     <string name="player_swipe_gestures_summary">Links hoch/runter wischen für Helligkeit und rechts für Lautstärke (in der Mitte nach unten zum Minimieren)</string>
+    <string name="enable_reverse_portrait_orientation">Allow rotating to reverse portrait orientation</string>
 </resources>

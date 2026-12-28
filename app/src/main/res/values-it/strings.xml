@@ -1653,4 +1653,5 @@
     <string name="player_seek_buttons_summary">Mostra le etichette laterali di riavvolgimento e avanzamento quando i controlli sono visibili</string>
     <string name="player_swipe_gestures">Gesti per luminosità e volume</string>
     <string name="player_swipe_gestures_summary">Scorri in alto o in basso a sinistra per la luminosità e a destra per il volume (scorri al centro per ridurre a icona)</string>
+    <string name="enable_reverse_portrait_orientation">Allow rotating to reverse portrait orientation</string>
 </resources>

@@ -1653,4 +1653,5 @@
     <string name="player_seek_buttons_summary">コントロール表示中に左右の巻き戻し・早送りラベルを表示します</string>
     <string name="player_swipe_gestures">明るさ・音量のスワイプ操作</string>
     <string name="player_swipe_gestures_summary">左側を上下にスワイプで明るさ、右側で音量を調整します（中央を下にスワイプで最小化）</string>
+    <string name="enable_reverse_portrait_orientation">Allow rotating to reverse portrait orientation</string>
 </resources>

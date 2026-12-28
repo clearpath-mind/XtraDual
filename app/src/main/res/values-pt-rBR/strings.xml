@@ -1653,4 +1653,5 @@
     <string name="player_seek_buttons_summary">Mostrar os rótulos laterais de retrocesso e avanço quando os controles estiverem visíveis</string>
     <string name="player_swipe_gestures">Gestos de brilho e volume</string>
     <string name="player_swipe_gestures_summary">Deslize para cima ou para baixo à esquerda para brilho e à direita para volume (deslize no centro para minimizar)</string>
+    <string name="enable_reverse_portrait_orientation">Allow rotating to reverse portrait orientation</string>
 </resources>

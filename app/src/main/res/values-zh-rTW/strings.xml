@@ -1653,4 +1653,5 @@
     <string name="player_seek_buttons_summary">在顯示播放器控制項時展示兩側的倒轉與快轉標籤</string>
     <string name="player_swipe_gestures">滑動調整亮度與音量</string>
     <string name="player_swipe_gestures_summary">在左側上下滑動調整亮度，在右側上下滑動調整音量（在中央向下滑動可最小化）</string>
+    <string name="enable_reverse_portrait_orientation">Allow rotating to reverse portrait orientation</string>
 </resources>

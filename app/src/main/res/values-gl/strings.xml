@@ -1653,4 +1653,5 @@
     <string name="player_seek_buttons_summary">Amosar as etiquetas laterais de retroceso e avance cando os controis están visibles</string>
     <string name="player_swipe_gestures">Xestos de brillo e volume</string>
     <string name="player_swipe_gestures_summary">Desliza cara arriba ou abaixo á esquerda para o brillo e á dereita para o volume (desliza no centro para minimizar)</string>
+    <string name="enable_reverse_portrait_orientation">Allow rotating to reverse portrait orientation</string>
 </resources>

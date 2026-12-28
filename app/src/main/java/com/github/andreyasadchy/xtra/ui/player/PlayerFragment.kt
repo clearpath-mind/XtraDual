@@ -3229,7 +3229,11 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                         fullscreen.setOnClickListener {
                             showController(force = true)
                             requireActivity().requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                            requireActivity().requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+                            if (requireContext().prefs().getBoolean(C.UI_REVERSE_PORTRAIT, false)) {
+                                requireActivity().requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+                            } else {
+                                requireActivity().requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                            }
                         }
                     }
                     if (requireContext().prefs().getBoolean(C.PLAYER_ASPECT, true) && !isTv) {
@@ -12442,7 +12446,11 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                 val activity = requireActivity()
                 activity.lifecycleScope.launch {
                     delay(500.milliseconds)
-                    activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+                    if (requireContext().prefs().getBoolean(C.UI_REVERSE_PORTRAIT, false)) {
+                        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+                    } else {
+                        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                    }
                 }
             }
         }
