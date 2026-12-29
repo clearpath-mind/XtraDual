@@ -1022,19 +1022,4 @@ object MobileBottomSheets {
         onOptimisticPredictionUpdate,
     )
 
-    fun showAccountsSheet(
-        activity: MainActivity,
-        onOpenCurrentLoginMethods: () -> Unit,
-        onAddAnotherAccount: () -> Unit,
-        onCodeLoginForCurrentAccount: (() -> Unit)? = null,
-        onSelectPlatform: (com.github.andreyasadchy.xtra.kick.PlatformMode) -> Unit = {},
-        onKickLogin: () -> Unit = {},
-    ) = MobileAccountSheet.showAccountsSheet(
-        activity,
-        onOpenCurrentLoginMethods,
-        onAddAnotherAccount,
-        onCodeLoginForCurrentAccount,
-        onSelectPlatform,
-        onKickLogin,
-    )
 }

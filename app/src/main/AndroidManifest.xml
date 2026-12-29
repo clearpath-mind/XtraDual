@@ -103,31 +103,6 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/update_paths" />
         </provider>
-        <activity
-            android:name=".ui.login.LoginActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode"
-            android:windowSoftInputMode="adjustResize" />
-
-        <!-- Kick login (mobile): OAuth activity; browse/player reuse the Twitch UI -->
-        <activity
-            android:name=".kick.ui.KickLoginActivity"
-            android:configChanges="orientation|screenSize|keyboardHidden"
-            android:exported="true"
-            android:label="@string/kick_login"
-            android:theme="@style/DarkTheme"
-            android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data
-                    android:scheme="https"
-                    android:host="localhost"
-                    android:pathPrefix="/callback" />
-            </intent-filter>
-        </activity>
 
         <service
             android:name=".ui.player.ExoPlayerService"

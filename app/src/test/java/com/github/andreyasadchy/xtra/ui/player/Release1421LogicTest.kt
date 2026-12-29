@@ -2,7 +2,6 @@ package com.github.andreyasadchy.xtra.ui.player
 
 import com.github.andreyasadchy.xtra.ui.common.StreamLanguageBadge
 import com.github.andreyasadchy.xtra.ui.common.StreamLanguageBadge.FlagSpec
-import com.github.andreyasadchy.xtra.ui.login.LoginActivity
 import com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -96,44 +95,4 @@ class Release1421LogicTest {
         assertEquals(1, inPlayerReleased)
     }
 
-    @Test
-    fun loginWebViewFireTvHelpersBehaveSafely() {
-        // Never enable FORCE_DARK on TV (prevents Fire OS 8 / API 30+ renderer crash)
-        assertFalse(LoginActivity.shouldEnableForceDark(isLightTheme = false, useSoftwareLayer = false, isTv = true))
-        assertFalse(LoginActivity.shouldEnableForceDark(isLightTheme = true, useSoftwareLayer = false, isTv = true))
-
-        // Mobile keeps existing behavior: dark theme + hardware layer enables FORCE_DARK
-        assertTrue(LoginActivity.shouldEnableForceDark(isLightTheme = false, useSoftwareLayer = false, isTv = false))
-        assertFalse(LoginActivity.shouldEnableForceDark(isLightTheme = true, useSoftwareLayer = false, isTv = false))
-        assertFalse(LoginActivity.shouldEnableForceDark(isLightTheme = false, useSoftwareLayer = true, isTv = false))
-
-        // Only enable software layer on actual renderer crash, not OOM kills
-        assertTrue(LoginActivity.shouldUseSoftwareLayerOnRetry(didCrash = true))
-        assertFalse(LoginActivity.shouldUseSoftwareLayerOnRetry(didCrash = false))
-
-        assertEquals(
-            "low memory · chromium 118.0.5993.111",
-            LoginActivity.formatWebViewFailureHint(
-                didCrash = false,
-                packageName = "com.amazon.webview.chromium",
-                versionName = "118.0.5993.111 (extra)",
-            ),
-        )
-        assertEquals(
-            "renderer crash · webview 124.0",
-            LoginActivity.formatWebViewFailureHint(
-                didCrash = true,
-                packageName = "com.google.android.webview",
-                versionName = "124.0",
-            ),
-        )
-        assertEquals(
-            "renderer gone",
-            LoginActivity.formatWebViewFailureHint(
-                didCrash = null,
-                packageName = null,
-                versionName = null,
-            ),
-        )
-    }
 }

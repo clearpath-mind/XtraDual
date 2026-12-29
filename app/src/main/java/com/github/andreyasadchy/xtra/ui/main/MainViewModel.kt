@@ -35,7 +35,6 @@ import com.github.andreyasadchy.xtra.repository.HelixRepository
 import com.github.andreyasadchy.xtra.repository.LocalChannelFollowsRepository
 import com.github.andreyasadchy.xtra.repository.OfflineVideosRepository
 import com.github.andreyasadchy.xtra.repository.PlayerRepository
-import com.github.andreyasadchy.xtra.ui.login.LoginActivity
 import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.NetworkUtils
 import com.github.andreyasadchy.xtra.util.NetworkUtils.executeAsync
@@ -1036,10 +1035,7 @@ class MainViewModel(
                     }
                 }
             } catch (e: Exception) {
-                if (e is IllegalStateException && e.message == "401") {
-                    com.github.andreyasadchy.xtra.ui.tv.TvToast.makeText(activity, R.string.token_expired, Toast.LENGTH_LONG).show()
-                    (activity as? MainActivity)?.logoutResultLauncher?.launch(Intent(activity, LoginActivity::class.java).putExtra(LoginActivity.EXTRA_EXPIRED, true))
-                }
+                // XtraDual guest-only: a 401 just means anonymous calls stay limited; no re-login flow.
             }
         }
         TwitchApiHelper.checkedValidation = true
@@ -1313,6 +1309,22 @@ class MainViewModel(
                 prefs.edit { putString(C.UPDATE_URL, migrated) }
                 com.github.andreyasadchy.xtra.ui.tv.TvChangelog.clearCache(context)
             }
+        }
+
+        /**
+         * XtraDual guest-only: once, wipe stored Twitch/Kick credentials and the saved-accounts
+         * vault so the app runs purely as guest. Also forced after backup restore.
+         */
+        fun ensureGuestOnly(context: Context, force: Boolean = false) {
+            val prefs = context.prefs()
+            if (!force && prefs.getBoolean("guest_credentials_cleared_v1", false)) return
+            runCatching { com.github.andreyasadchy.xtra.ui.tv.TvAccounts.wipeAllAccounts(context) }
+            runCatching {
+                context.getSharedPreferences("kick_tokens", android.content.Context.MODE_PRIVATE)
+                    .edit().clear().apply()
+            }
+            runCatching { context.tokenPrefs().edit().remove(C.TV_CHAT_QR_TOKEN).apply() }
+            prefs.edit().putBoolean("guest_credentials_cleared_v1", true).apply()
         }
 
         /** True when the release [remoteVersion] on GitHub is newer than the installed [installedVersion]. */

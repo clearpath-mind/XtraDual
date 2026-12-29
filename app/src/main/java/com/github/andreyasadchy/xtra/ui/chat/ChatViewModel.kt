@@ -65,7 +65,6 @@ import kotlinx.serialization.json.jsonObject
 import com.github.andreyasadchy.xtra.kick.PlatformMode
 import com.github.andreyasadchy.xtra.kick.api.KickOfficialApiClient
 import com.github.andreyasadchy.xtra.kick.api.KickWebsiteApi
-import com.github.andreyasadchy.xtra.kick.auth.KickTokenStore
 import com.github.andreyasadchy.xtra.kick.chat.KickCentrifugoChatWebSocket
 import com.github.andreyasadchy.xtra.kick.chat.KickChatParser
 import com.github.andreyasadchy.xtra.kick.model.KickMessage
@@ -1985,9 +1984,9 @@ class ChatViewModel(
     // ---------- XtraDual Kick live chat (same Chat UI, Centrifugo backend) ----------
 
     private fun startKickLiveChat(channelLogin: String) {
-        val store = KickTokenStore(applicationContext)
-        ownUserId = store.channelSlug
-        ownUserLogin = store.username
+        // XtraDual guest-only: no Kick account, own identity stays unset
+        ownUserId = null
+        ownUserLogin = null
         activeChannelLogin = channelLogin
         kickChatJob = viewModelScope.launch {
             val api = KickWebsiteApi(OkHttpClient(), json)
@@ -2081,22 +2080,7 @@ class ChatViewModel(
     }
 
     private fun sendKickMessage(message: CharSequence) {
-        val text = message.trim().toString()
-        if (text.isEmpty() || text.startsWith("/")) return
-        val token = KickTokenStore(applicationContext).accessToken?.takeIf { it.isNotBlank() } ?: return
-        val broadcaster = kickBroadcasterUserId ?: return
-        viewModelScope.launch {
-            runCatching {
-                KickOfficialApiClient(OkHttpClient(), json).postChatMessage(
-                    accessToken = token,
-                    request = KickOfficialPostChatMessageRequest(
-                        broadcasterUserId = broadcaster,
-                        content = text,
-                        type = "user",
-                    ),
-                )
-            }
-        }
+        // XtraDual guest-only: chat is read-only, there is no account to send as
     }
 
     fun stopLiveChat() {

@@ -86,7 +86,6 @@ import com.github.andreyasadchy.xtra.ui.download.VideoDownloadService
 import com.github.andreyasadchy.xtra.ui.game.GameMediaFragmentDirections
 import com.github.andreyasadchy.xtra.ui.game.GamePagerFragmentDirections
 import com.github.andreyasadchy.xtra.ui.games.GamesFragmentDirections
-import com.github.andreyasadchy.xtra.ui.login.LoginActivity
 import com.github.andreyasadchy.xtra.ui.main.MainViewModel.Companion.MainViewModelFactory
 import com.github.andreyasadchy.xtra.ui.player.BasePlaybackService
 import com.github.andreyasadchy.xtra.ui.player.ExoPlayerFragment
@@ -192,8 +191,6 @@ class MainActivity : AppCompatActivity() {
     private var pipActionReceiver: BroadcastReceiver? = null
     private lateinit var prefs: SharedPreferences
     var settingsResultLauncher: ActivityResultLauncher<Intent>? = null
-    var loginResultLauncher: ActivityResultLauncher<Intent>? = null
-    var logoutResultLauncher: ActivityResultLauncher<Intent>? = null
     private var updateDownloadDialogBinding: DialogUpdateDownloadBinding? = null
     private var updateDownloadDialog: AlertDialog? = null
 
@@ -553,23 +550,6 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
-        loginResultLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            val prevKey = pendingAddAccountPreviousKey
-            pendingAddAccountPreviousKey = null
-            com.github.andreyasadchy.xtra.ui.tv.TvAccounts.restoreAfterCanceledAdd(this, prevKey)
-            com.github.andreyasadchy.xtra.ui.tv.TvAccounts.syncCurrentFromPrefs(this)
-            if (result.resultCode == RESULT_OK) {
-                restartActivity()
-            } else if (isTv) {
-                updateTvMenuAccount()
-            } else {
-                com.github.andreyasadchy.xtra.ui.mobile.MobileUi.ensureAccountAvatarLoaded(this)
-            }
-        }
-        logoutResultLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            restartActivity()
-        }
-
         var initialized = savedInstanceState != null
         initNavigation()
         val connectivityManager = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -2904,63 +2884,6 @@ class MainActivity : AppCompatActivity() {
         startStream(stream)
     }
 
-    private var pendingAddAccountPreviousKey: String? = null
-
-    fun onTvAccountSwitched() {
-        restartActivity()
-    }
-
-    fun onAccountClicked() {
-        if (resources.getBoolean(R.bool.isTv)) {
-            com.github.andreyasadchy.xtra.ui.tv.TvAccounts.syncCurrentFromPrefs(this, avatarUrl = tvMenuState.accountImage)
-            val savedAccounts = com.github.andreyasadchy.xtra.ui.tv.TvAccounts.listAccounts(this)
-            if (savedAccounts.isNotEmpty() || com.github.andreyasadchy.xtra.ui.tv.TvAccounts.isGuestMode(this)) {
-                com.github.andreyasadchy.xtra.ui.tv.TvAccounts.showSwitcherPanel(
-                    activity = this,
-                    onOpenCurrentLoginMethods = {
-                        pendingAddAccountPreviousKey = null
-                        loginResultLauncher?.launch(Intent(this, LoginActivity::class.java))
-                    },
-                    onAddAnotherAccount = {
-                        pendingAddAccountPreviousKey = com.github.andreyasadchy.xtra.ui.tv.TvAccounts.prepareAddAccount(this)
-                        loginResultLauncher?.launch(Intent(this, LoginActivity::class.java))
-                    },
-                )
-            } else {
-                pendingAddAccountPreviousKey = null
-                loginResultLauncher?.launch(Intent(this, LoginActivity::class.java))
-            }
-            return
-        }
-        com.github.andreyasadchy.xtra.ui.tv.TvAccounts.syncCurrentFromPrefs(this)
-        com.github.andreyasadchy.xtra.ui.mobile.MobileBottomSheets.showAccountsSheet(
-            activity = this,
-            onOpenCurrentLoginMethods = {
-                pendingAddAccountPreviousKey = null
-                loginResultLauncher?.launch(Intent(this, LoginActivity::class.java))
-            },
-            onAddAnotherAccount = {
-                pendingAddAccountPreviousKey = com.github.andreyasadchy.xtra.ui.tv.TvAccounts.prepareAddAccount(this)
-                loginResultLauncher?.launch(Intent(this, LoginActivity::class.java))
-            },
-            onCodeLoginForCurrentAccount = {
-                pendingAddAccountPreviousKey = null
-                loginResultLauncher?.launch(
-                    Intent(this, LoginActivity::class.java).putExtra(LoginActivity.EXTRA_CODE_ONLY, true)
-                )
-            },
-            onSelectPlatform = { mode ->
-                prefs.edit().putString(C.UI_PLATFORM_MODE, mode.name.lowercase()).apply()
-                restartActivity()
-            },
-            onKickLogin = {
-                startActivity(
-                    Intent(this, com.github.andreyasadchy.xtra.kick.ui.KickLoginActivity::class.java)
-                )
-            },
-        )
-    }
-
     /** True while one of the screens of the app opens over this one (settings, login): the streams go on. */
     private var openingOwnScreen = false
     val isOpeningOwnScreen get() = openingOwnScreen
@@ -4907,7 +4830,6 @@ class MainActivity : AppCompatActivity() {
                     menu.add(Menu.NONE, R.id.tvStatsFragment, Menu.NONE, R.string.tv_nav_stats).setIcon(R.drawable.tv_ic_bar_chart)
                 }
                 menu.add(Menu.NONE, R.id.tvSettingsFragment, Menu.NONE, R.string.settings).setIcon(R.drawable.baseline_settings_black_24)
-                menu.add(Menu.NONE, R.id.tvNavAccount, Menu.NONE, R.string.tv_account).setIcon(R.drawable.baseline_person_black_24)
             }
         }
     }
@@ -4967,7 +4889,7 @@ class MainActivity : AppCompatActivity() {
                 kickModeMobile -> {
                     // Honour Start-on-Following (0=always, 1=when logged in, 2=never)
                     // with the Kick login state, mirroring the Twitch branch below.
-                    val kickLoggedIn = com.github.andreyasadchy.xtra.kick.auth.KickTokenStore(this@MainActivity).isLoggedIn
+                    val kickLoggedIn = false // XtraDual guest-only: there is no Kick login
                     val followDest = if (prefs.getBoolean(C.UI_FOLLOW_PAGER, true)) {
                         R.id.followPagerFragment
                     } else {
@@ -5038,10 +4960,6 @@ class MainActivity : AppCompatActivity() {
             }
             setOnItemSelectedListener {
                 when (it.itemId) {
-                    R.id.tvNavAccount -> {
-                        onAccountClicked()
-                        return@setOnItemSelectedListener false
-                    }
                     R.id.tvNavFollowedVideos, R.id.tvNavFollowedChannels, R.id.tvNavFollowedGames -> {
                         openFollowedTab(
                             when (it.itemId) {

@@ -468,24 +468,8 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                         }
                         replyView.visibility = View.GONE
                         send.setOnClickListener { sendMessage() }
-                        if (((view.parent?.parent?.parent?.parent as? View)?.id == R.id.slidingLayout && (!requireContext().prefs().getBoolean(C.KEY_CHAT_BAR_VISIBLE, true) || resources.getBoolean(R.bool.isTv))) ||
-                            // TV multi-stream: the chats are read only, no message bar under them
-                            (resources.getBoolean(R.bool.isTv) && parentFragment is com.github.andreyasadchy.xtra.ui.player.MultiStreamFragment)
-                        ) {
-                            messageView.visibility = View.GONE
-                        } else {
-                            messageView.visibility = View.VISIBLE
-                            val density = resources.displayMetrics.density
-                            messageView.setBackgroundResource(R.drawable.mobile_chat_input_bg)
-                            val hMargin = (8 * density).toInt()
-                            val vMargin = (6 * density).toInt()
-                            (messageView.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
-                                lp.setMargins(hMargin, vMargin, hMargin, vMargin)
-                                messageView.layoutParams = lp
-                            }
-                            editText.background = null
-                            editText.setPadding((14 * density).toInt(), (8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt())
-                        }
+                        // XtraDual guest-only: chat is read-only, no message bar
+                        messageView.visibility = View.GONE
                         viewPager.adapter = object : FragmentStateAdapter(this@ChatFragment) {
                             override fun getItemCount(): Int = 4
 
@@ -1667,6 +1651,8 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
     }
 
     private fun sendMessage(replyId: String? = null): Boolean {
+        // XtraDual guest-only: chat is read-only, there is no account to send as
+        return false
         with(binding) {
             (requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(editText.windowToken, 0)
             editText.clearFocus()

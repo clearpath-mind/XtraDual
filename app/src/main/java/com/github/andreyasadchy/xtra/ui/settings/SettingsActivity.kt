@@ -767,18 +767,6 @@ class SettingsActivity : AppCompatActivity() {
                     setTitle(R.string.kick)
                 }
                 preferenceScreen.addPreference(kickCategory)
-                val kickTokenStore = com.github.andreyasadchy.xtra.kick.auth.KickTokenStore(requireContext())
-                val statusPref = Preference(requireContext()).apply {
-                    key = "kick_account_status"
-                    setTitle(R.string.kick_account)
-                    summary = when {
-                        kickTokenStore.isLoggedIn -> kickTokenStore.username ?: getString(R.string.kick_account)
-                        com.github.andreyasadchy.xtra.kick.auth.KickOAuthConfig.isLoginConfigured ->
-                            getString(R.string.kick_not_logged_in)
-                        else -> getString(R.string.kick_login_not_configured)
-                    }
-                }
-                kickCategory.addPreference(statusPref)
                 val followsPref = Preference(requireContext()).apply {
                     key = "kick_follows_status"
                     setTitle(R.string.kick_following)
@@ -794,26 +782,7 @@ class SettingsActivity : AppCompatActivity() {
                     isChecked = requireContext().prefs().getBoolean("kick_live_notifications", true)
                 }
                 kickCategory.addPreference(notifSwitch)
-                val switchPref = Preference(requireContext()).apply {
-                    key = "kick_switch_to_twitch"
-                    setTitle(R.string.kick_switch_to_twitch)
-                    setOnPreferenceClickListener {
-                        requireContext().prefs().edit()
-                            .putString(
-                                C.UI_PLATFORM_MODE,
-                                com.github.andreyasadchy.xtra.kick.PlatformMode.TWITCH.name.lowercase(),
-                            )
-                            .apply()
-                        startActivity(
-                            Intent(requireContext(), MainActivity::class.java).apply {
-                                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                            }
-                        )
-                        requireActivity().finish()
-                        true
-                    }
-                }
-                kickCategory.addPreference(switchPref)
+                // XtraDual guest-only: platform is switched from the toolbar logo, there is no account here
             }
             findPreference<Preference>("adblock_settings")?.setOnPreferenceClickListener {
                 findNavController().navigate(SettingsNavGraphDirections.actionGlobalAdblockSettingsFragment())
