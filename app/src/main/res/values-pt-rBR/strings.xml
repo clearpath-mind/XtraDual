@@ -824,7 +824,7 @@
     <string name="tv_pip_pos_c">Centro</string>
     <string name="tv_pip_pos_mr">Meio à direita</string>
     <string name="tv_pip_pos_bc">Embaixo no centro</string>
-    <string name="tv_enable_unknown_sources">Autorize o XtraPlus em Instalar apps desconhecidos e pressione Voltar para iniciar a atualização</string>
+    <string name="tv_enable_unknown_sources">Autorize o XtraDual em Instalar apps desconhecidos e pressione Voltar para iniciar a atualização</string>
     <string name="tv_pip_size">Tamanho</string>
     <string name="tv_pip_size_small">Pequena</string>
     <string name="tv_pip_size_medium">Média</string>
@@ -869,7 +869,7 @@
     <string name="tv_proxy_all_settings">Todas as configurações de proxy…</string>
     <string name="tv_focus_switch">Mudar de página sem OK</string>
     <string name="tv_focus_switch_summary">As abas e o menu lateral mostram sua página assim que ganham o foco</string>
-    <string name="tv_update_title_version">XtraPlus %1$s está disponível</string>
+    <string name="tv_update_title_version">XtraDual %1$s está disponível</string>
     <string name="tv_update_now">Atualizar</string>
     <string name="tv_update_ignore">Ignorar</string>
     <string name="tv_proxy_add">Adicionar um proxy</string>
@@ -1200,7 +1200,7 @@
     <string name="tv_remote_action_pip_close">Janela pequena: fechar</string>
     <string name="tv_adblock_and_proxies_title">Bloqueador de anúncios e proxys</string>
     <string name="tv_adblock_and_proxies_subtitle">Bloqueadores integrados ou proxies HLS / HTTP personalizados para lives</string>
-    <string name="tv_update_install_blocked">O Android bloqueou a instalação. Permita \"Instalar apps desconhecidos\" para o XtraPlus nas configurações do sistema ou baixe a atualização pelo navegador.</string>
+    <string name="tv_update_install_blocked">O Android bloqueou a instalação. Permita \"Instalar apps desconhecidos\" para o XtraDual nas configurações do sistema ou baixe a atualização pelo navegador.</string>
     <string name="tv_update_try_again">Tentar novamente</string>
     <string name="tv_remote_action_pip_swap_default">Janela pequena: trocar lives (padrão)</string>
     <string name="tv_remote_action_show_controls">Mostrar controles</string>

@@ -1282,26 +1282,27 @@ class MainViewModel(
         /** Public proxy of nadeko, in the default list since 1.2.9. */
         const val NADEKO_PROXY = "twitch-al.nadeko.net/live/\$channel"
 
-        /** Canonical GitHub releases URL for XtraPlus. */
-        const val DEFAULT_UPDATE_URL = "https://api.github.com/repos/razeNFR/XtraPlus/releases/latest"
+        /** Canonical GitHub releases URL for XtraDual. */
+        const val DEFAULT_UPDATE_URL = "https://api.github.com/repos/clearpath-mind/XtraDual/releases/latest"
 
         private val LEGACY_UPDATE_REPO_REGEX = Regex(
-            """api\.github\.com/repos/(?:crackededed/Xtra|andreyasadchy/Xtra|razeNFR/XtraATV)/""",
+            """api\.github\.com/repos/(?:crackededed/Xtra|andreyasadchy/Xtra|razeNFR/XtraATV|razeNFR/XtraPlus)/""",
             RegexOption.IGNORE_CASE,
         )
 
         /**
-         * Migrates known legacy Xtra / XtraATV GitHub release URLs (`crackededed/Xtra`, `andreyasadchy/Xtra`,
-         * `razeNFR/XtraATV`) to `razeNFR/XtraPlus`, leaving custom user fork URLs untouched.
+         * Migrates known legacy Xtra / XtraATV / XtraPlus GitHub release URLs (`crackededed/Xtra`,
+         * `andreyasadchy/Xtra`, `razeNFR/XtraATV`, `razeNFR/XtraPlus`) to `clearpath-mind/XtraDual`,
+         * leaving custom user fork URLs untouched.
          */
         fun migrateLegacyUpdateUrl(url: String?): String? {
             val trimmed = url?.trim() ?: return null
             if (trimmed.isEmpty()) return trimmed
-            return trimmed.replace(LEGACY_UPDATE_REPO_REGEX, "api.github.com/repos/razeNFR/XtraPlus/")
+            return trimmed.replace(LEGACY_UPDATE_REPO_REGEX, "api.github.com/repos/clearpath-mind/XtraDual/")
         }
 
         /**
-         * Persists migration of a legacy `update_url` preference to `razeNFR/XtraPlus` and clears any stale
+         * Persists migration of a legacy `update_url` preference to `clearpath-mind/XtraDual` and clears any stale
          * cached changelog entries fetched from the old repository (e.g. after restoring an upstream Xtra backup).
          */
         fun normalizeUpdatePrefs(context: Context) {
@@ -1331,6 +1332,7 @@ class MainViewModel(
             }
             val cleanRemote = remoteVersion.trim()
                 .removePrefix("XtraPlus")
+                .removePrefix("XtraDual")
                 .removePrefix("Xtra TV")
                 .trim()
                 .removePrefix("v")
@@ -1350,7 +1352,7 @@ class MainViewModel(
             val notes: String?,
         )
 
-        /** Rewrites GitHub `/releases/latest` URLs to `/releases?per_page=15` (and migrates legacy Xtra/XtraATV URLs to XtraPlus) so missed intermediate release notes can be shown. */
+        /** Rewrites GitHub `/releases/latest` URLs to `/releases?per_page=15` (and migrates legacy Xtra/XtraATV/XtraPlus URLs to XtraDual) so missed intermediate release notes can be shown. */
         fun resolveUpdateRequestUrl(url: String): String =
             (migrateLegacyUpdateUrl(url) ?: url.trim())
                 .replace(Regex("""/releases/latest/?$"""), "/releases?per_page=15")

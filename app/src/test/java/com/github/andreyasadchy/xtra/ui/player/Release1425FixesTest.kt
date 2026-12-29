@@ -20,28 +20,41 @@ class Release1425FixesTest {
     @Test
     fun migrateLegacyUpdateUrl_rewritesKnownLegacyRepos_andPreservesCustomForks() {
         assertEquals(
-            "https://api.github.com/repos/razeNFR/XtraPlus/releases/latest",
+            "https://api.github.com/repos/clearpath-mind/XtraDual/releases/latest",
             MainViewModel.migrateLegacyUpdateUrl("https://api.github.com/repos/crackededed/Xtra/releases/latest"),
         )
         assertEquals(
-            "https://api.github.com/repos/razeNFR/XtraPlus/releases/latest",
+            "https://api.github.com/repos/clearpath-mind/XtraDual/releases/latest",
             MainViewModel.migrateLegacyUpdateUrl("https://api.github.com/repos/andreyasadchy/Xtra/releases/latest"),
         )
         assertEquals(
-            "https://api.github.com/repos/razeNFR/XtraPlus/releases/latest",
+            "https://api.github.com/repos/clearpath-mind/XtraDual/releases/latest",
             MainViewModel.migrateLegacyUpdateUrl("https://api.github.com/repos/razeNFR/XtraATV/releases/latest"),
         )
+        // XtraDual must not offer XtraPlus updates: the upstream repo migrates to XtraDual too
         assertEquals(
-            "https://api.github.com/repos/razeNFR/XtraPlus/releases?per_page=15",
+            "https://api.github.com/repos/clearpath-mind/XtraDual/releases/latest",
+            MainViewModel.migrateLegacyUpdateUrl("https://api.github.com/repos/razeNFR/XtraPlus/releases/latest"),
+        )
+        assertEquals(
+            "https://api.github.com/repos/clearpath-mind/XtraDual/releases?per_page=15",
             MainViewModel.resolveUpdateRequestUrl("https://api.github.com/repos/crackededed/Xtra/releases/latest"),
         )
         assertEquals(
-            "https://api.github.com/repos/razeNFR/XtraPlus/releases?per_page=25",
+            "https://api.github.com/repos/clearpath-mind/XtraDual/releases?per_page=15",
+            MainViewModel.resolveUpdateRequestUrl("https://api.github.com/repos/razeNFR/XtraPlus/releases/latest"),
+        )
+        assertEquals(
+            "https://api.github.com/repos/clearpath-mind/XtraDual/releases?per_page=25",
             TvChangelog.resolveReleasesListUrl("https://api.github.com/repos/crackededed/Xtra/releases/latest"),
         )
         assertEquals(
-            "https://api.github.com/repos/razeNFR/XtraPlus/releases?per_page=25",
+            "https://api.github.com/repos/clearpath-mind/XtraDual/releases?per_page=25",
             TvChangelog.resolveReleasesListUrl("https://api.github.com/repos/razeNFR/XtraATV/releases/latest"),
+        )
+        assertEquals(
+            "https://api.github.com/repos/clearpath-mind/XtraDual/releases?per_page=25",
+            TvChangelog.resolveReleasesListUrl("https://api.github.com/repos/razeNFR/XtraPlus/releases/latest"),
         )
         // Custom personal fork URL stays untouched
         val customFork = "https://api.github.com/repos/someone/MyXtraFork/releases/latest"
@@ -63,6 +76,12 @@ class Release1425FixesTest {
         assertTrue(MainViewModel.isNewerVersion("XtraPlus 1.4.25", "1.4.24-tv"))
         assertFalse(MainViewModel.isNewerVersion("v1.4.24-tv", "1.4.24-tv"))
         assertFalse(MainViewModel.isNewerVersion("v1.4.23-tv", "1.4.24-tv"))
+
+        // XtraDual's own version scheme: -dual suffixes compare by the numeric part only
+        assertTrue(MainViewModel.isNewerVersion("v1.3.10-dual", "1.3.9-dual"))
+        assertTrue(MainViewModel.isNewerVersion("XtraDual v1.3.10-dual", "1.3.9-dual"))
+        assertFalse(MainViewModel.isNewerVersion("v1.3.9-dual", "1.3.9-dual"))
+        assertFalse(MainViewModel.isNewerVersion("v1.3.8-dual", "1.3.9-dual"))
     }
 
     // -------------------------------------------------------------------------

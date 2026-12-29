@@ -824,7 +824,7 @@
     <string name="tv_pip_pos_c">الوسط</string>
     <string name="tv_pip_pos_mr">وسط اليمين</string>
     <string name="tv_pip_pos_bc">أسفل الوسط</string>
-    <string name="tv_enable_unknown_sources">اسمح لتطبيق XtraPlus بتثبيت التطبيقات غير المعروفة، ثم اضغط على رجوع لبدء التحديث</string>
+    <string name="tv_enable_unknown_sources">اسمح لتطبيق XtraDual بتثبيت التطبيقات غير المعروفة، ثم اضغط على رجوع لبدء التحديث</string>
     <string name="tv_pip_size">الحجم</string>
     <string name="tv_pip_size_small">صغيرة</string>
     <string name="tv_pip_size_medium">متوسطة</string>
@@ -869,7 +869,7 @@
     <string name="tv_proxy_all_settings">كل إعدادات البروكسي…</string>
     <string name="tv_focus_switch">تغيير الصفحة بدون OK</string>
     <string name="tv_focus_switch_summary">تعرض التبويبات والقائمة الجانبية صفحتها بمجرد حصولها على التركيز</string>
-    <string name="tv_update_title_version">XtraPlus %1$s متاح</string>
+    <string name="tv_update_title_version">XtraDual %1$s متاح</string>
     <string name="tv_update_now">تحديث</string>
     <string name="tv_update_ignore">تجاهل</string>
     <string name="tv_proxy_add">إضافة بروكسي</string>
@@ -1200,7 +1200,7 @@
     <string name="tv_remote_action_pip_close">النافذة الصغيرة: إغلاق</string>
     <string name="tv_adblock_and_proxies_title">مانع الإعلانات والبروكسيات</string>
     <string name="tv_adblock_and_proxies_subtitle">مانعات الإعلانات المدمجة أو وكلاء HLS / HTTP المخصصة للبث المباشر</string>
-    <string name="tv_update_install_blocked">منع النظام التثبيت. اسمح بخيار «تثبيت تطبيقات غير معروفة» لتطبيق XtraPlus من إعدادات النظام، أو نزّل التحديث عبر المتصفح.</string>
+    <string name="tv_update_install_blocked">منع النظام التثبيت. اسمح بخيار «تثبيت تطبيقات غير معروفة» لتطبيق XtraDual من إعدادات النظام، أو نزّل التحديث عبر المتصفح.</string>
     <string name="tv_update_try_again">إعادة المحاولة</string>
     <string name="tv_remote_action_pip_swap_default">النافذة الصغيرة: تبديل البثوث (افتراضي)</string>
     <string name="tv_remote_action_show_controls">إظهار عناصر التحكم</string>

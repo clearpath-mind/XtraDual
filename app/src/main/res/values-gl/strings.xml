@@ -824,7 +824,7 @@
     <string name="tv_pip_pos_c">Centro</string>
     <string name="tv_pip_pos_mr">Centro á dereita</string>
     <string name="tv_pip_pos_bc">Abaixo no centro</string>
-    <string name="tv_enable_unknown_sources">Autoriza XtraPlus en Instalar aplicacións descoñecidas e preme Atrás para iniciar a actualización</string>
+    <string name="tv_enable_unknown_sources">Autoriza XtraDual en Instalar aplicacións descoñecidas e preme Atrás para iniciar a actualización</string>
     <string name="tv_pip_size">Tamaño</string>
     <string name="tv_pip_size_small">Pequena</string>
     <string name="tv_pip_size_medium">Mediana</string>
@@ -869,7 +869,7 @@
     <string name="tv_proxy_all_settings">Todos os axustes dos proxys…</string>
     <string name="tv_focus_switch">Cambiar de páxina sen OK</string>
     <string name="tv_focus_switch_summary">As lapelas e o menú lateral amosan a súa páxina en canto teñen o foco</string>
-    <string name="tv_update_title_version">XtraPlus %1$s está dispoñible</string>
+    <string name="tv_update_title_version">XtraDual %1$s está dispoñible</string>
     <string name="tv_update_now">Actualizar</string>
     <string name="tv_update_ignore">Ignorar</string>
     <string name="tv_proxy_add">Engadir un proxy</string>
@@ -1200,7 +1200,7 @@
     <string name="tv_remote_action_pip_close">Xanela pequena: pechar</string>
     <string name="tv_adblock_and_proxies_title">Bloqueador de anuncios e proxys</string>
     <string name="tv_adblock_and_proxies_subtitle">Bloqueadores integrados ou proxies HLS / HTTP personalizados para directos</string>
-    <string name="tv_update_install_blocked">Android bloqueou a instalación. Permite «Instalar aplicacións descoñecidas» para XtraPlus nos axustes do sistema ou descarga a actualización no navegador.</string>
+    <string name="tv_update_install_blocked">Android bloqueou a instalación. Permite «Instalar aplicacións descoñecidas» para XtraDual nos axustes do sistema ou descarga a actualización no navegador.</string>
     <string name="tv_update_try_again">Tentar de novo</string>
     <string name="tv_remote_action_pip_swap_default">Xanela pequena: intercambiar directos (predeterminado)</string>
     <string name="tv_remote_action_show_controls">Amosar controis</string>

@@ -824,7 +824,7 @@
     <string name="tv_pip_pos_c">По центру</string>
     <string name="tv_pip_pos_mr">Посередине справа</string>
     <string name="tv_pip_pos_bc">Снизу по центру</string>
-    <string name="tv_enable_unknown_sources">Разрешите XtraPlus установку неизвестных приложений, затем нажмите Назад, чтобы начать обновление</string>
+    <string name="tv_enable_unknown_sources">Разрешите XtraDual установку неизвестных приложений, затем нажмите Назад, чтобы начать обновление</string>
     <string name="tv_pip_size">Размер</string>
     <string name="tv_pip_size_small">Маленькое</string>
     <string name="tv_pip_size_medium">Среднее</string>
@@ -869,7 +869,7 @@
     <string name="tv_proxy_all_settings">Все настройки прокси…</string>
     <string name="tv_focus_switch">Переключать страницу без OK</string>
     <string name="tv_focus_switch_summary">Вкладки и боковое меню показывают страницу, как только получают фокус</string>
-    <string name="tv_update_title_version">Доступна XtraPlus %1$s</string>
+    <string name="tv_update_title_version">Доступна XtraDual %1$s</string>
     <string name="tv_update_now">Обновить</string>
     <string name="tv_update_ignore">Пропустить</string>
     <string name="tv_proxy_add">Добавить прокси</string>
@@ -1200,7 +1200,7 @@
     <string name="tv_remote_action_pip_close">Маленькое окно: закрыть</string>
     <string name="tv_adblock_and_proxies_title">Блокировщик рекламы и прокси</string>
     <string name="tv_adblock_and_proxies_subtitle">Встроенные блокировщики рекламы или пользовательские HLS / HTTP прокси</string>
-    <string name="tv_update_install_blocked">Android заблокировал установку. Разрешите «Установка неизвестных приложений» для XtraPlus в системных настройках или скачайте обновление через браузер.</string>
+    <string name="tv_update_install_blocked">Android заблокировал установку. Разрешите «Установка неизвестных приложений» для XtraDual в системных настройках или скачайте обновление через браузер.</string>
     <string name="tv_update_try_again">Повторить</string>
     <string name="tv_remote_action_pip_swap_default">Маленькое окно: поменять стримы (по умолчанию)</string>
     <string name="tv_remote_action_show_controls">Показать управление</string>

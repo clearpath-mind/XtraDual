@@ -825,7 +825,7 @@
     <string name="tv_pip_pos_c">Tengah</string>
     <string name="tv_pip_pos_mr">Kanan tengah</string>
     <string name="tv_pip_pos_bc">Tengah bawah</string>
-    <string name="tv_enable_unknown_sources">Izinkan XtraPlus di Instal aplikasi tidak dikenal, lalu tekan Kembali untuk memulai pembaruan</string>
+    <string name="tv_enable_unknown_sources">Izinkan XtraDual di Instal aplikasi tidak dikenal, lalu tekan Kembali untuk memulai pembaruan</string>
     <string name="tv_pip_size">Ukuran</string>
     <string name="tv_pip_size_small">Kecil</string>
     <string name="tv_pip_size_medium">Sedang</string>
@@ -870,7 +870,7 @@
     <string name="tv_proxy_all_settings">Semua pengaturan proxy…</string>
     <string name="tv_focus_switch">Ganti halaman tanpa OK</string>
     <string name="tv_focus_switch_summary">Tab dan menu samping menampilkan halamannya begitu mendapat fokus</string>
-    <string name="tv_update_title_version">XtraPlus %1$s tersedia</string>
+    <string name="tv_update_title_version">XtraDual %1$s tersedia</string>
     <string name="tv_update_now">Perbarui</string>
     <string name="tv_update_ignore">Abaikan</string>
     <string name="tv_proxy_add">Tambah proxy</string>
@@ -1201,7 +1201,7 @@
     <string name="tv_remote_action_pip_close">Jendela kecil: tutup</string>
     <string name="tv_adblock_and_proxies_title">Pemblokir iklan &amp; proxy</string>
     <string name="tv_adblock_and_proxies_subtitle">Pemblokir iklan bawaan atau proxy HLS / HTTP kustom untuk siaran langsung</string>
-    <string name="tv_update_install_blocked">Android memblokir pemasangan. Izinkan \"Instal aplikasi tak dikenal\" untuk XtraPlus di pengaturan sistem, atau unduh pembaruan melalui browser.</string>
+    <string name="tv_update_install_blocked">Android memblokir pemasangan. Izinkan \"Instal aplikasi tak dikenal\" untuk XtraDual di pengaturan sistem, atau unduh pembaruan melalui browser.</string>
     <string name="tv_update_try_again">Coba lagi</string>
     <string name="tv_remote_action_pip_swap_default">Jendela kecil: tukar siaran (bawaan)</string>
     <string name="tv_remote_action_show_controls">Tampilkan kontrol</string>

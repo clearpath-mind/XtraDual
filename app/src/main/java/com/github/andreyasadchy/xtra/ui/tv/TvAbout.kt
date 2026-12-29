@@ -60,7 +60,7 @@ object TvAbout {
     )
 
     const val CREDIT_TEXT = "XtraPlus forked from https://github.com/crackededed/Xtra by razeN with AI"
-    const val GITHUB_URL = "https://github.com/razeNFR/XtraPlus"
+    const val GITHUB_URL = "https://github.com/clearpath-mind/XtraDual"
     const val DISCORD_URL = "https://discord.gg/SgKqrW73P4"
 
     fun deviceSummary(): String {

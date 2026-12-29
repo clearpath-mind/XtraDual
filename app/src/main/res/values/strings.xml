@@ -863,7 +863,7 @@
     <string name="tv_pip_pos_c">Center</string>
     <string name="tv_pip_pos_mr">Middle right</string>
     <string name="tv_pip_pos_bc">Bottom center</string>
-    <string name="tv_enable_unknown_sources">Allow XtraPlus in Install unknown apps, then press Back to start the update</string>
+    <string name="tv_enable_unknown_sources">Allow XtraDual in Install unknown apps, then press Back to start the update</string>
     <string name="tv_pip_size">Size</string>
     <string name="tv_pip_size_small">Small</string>
     <string name="tv_pip_size_medium">Medium</string>
@@ -908,7 +908,7 @@
     <string name="tv_proxy_all_settings">All the proxy settings…</string>
     <string name="tv_focus_switch">Change page without OK</string>
     <string name="tv_focus_switch_summary">Tabs and side menu entries show their page as soon as they have the focus</string>
-    <string name="tv_update_title_version">XtraPlus %1$s is available</string>
+    <string name="tv_update_title_version">XtraDual %1$s is available</string>
     <string name="tv_update_now">Update</string>
     <string name="tv_update_ignore">Ignore</string>
     <string name="tv_proxy_add">Add a proxy</string>
@@ -1240,7 +1240,7 @@
     <string name="tv_remote_action_pip_close">Small window: close</string>
     <string name="tv_adblock_and_proxies_title">Ad blocker &amp; proxies</string>
     <string name="tv_adblock_and_proxies_subtitle">Built-in ad blockers or custom HLS / HTTP proxies for live streams</string>
-    <string name="tv_update_install_blocked">Android blocked the installation. Allow \"Install unknown apps\" for XtraPlus in system settings, or download the update in your browser.</string>
+    <string name="tv_update_install_blocked">Android blocked the installation. Allow \"Install unknown apps\" for XtraDual in system settings, or download the update in your browser.</string>
     <string name="tv_update_try_again">Try again</string>
     <string name="tv_remote_action_pip_swap_default">Small window: swap streams (default)</string>
     <string name="tv_remote_action_show_controls">Show controls</string>

@@ -824,7 +824,7 @@
     <string name="tv_pip_pos_c">居中</string>
     <string name="tv_pip_pos_mr">右侧居中</string>
     <string name="tv_pip_pos_bc">底部居中</string>
-    <string name="tv_enable_unknown_sources">请在安装未知应用中允许 XtraPlus，然后按返回键开始更新</string>
+    <string name="tv_enable_unknown_sources">请在安装未知应用中允许 XtraDual，然后按返回键开始更新</string>
     <string name="tv_pip_size">大小</string>
     <string name="tv_pip_size_small">小</string>
     <string name="tv_pip_size_medium">中</string>
@@ -869,7 +869,7 @@
     <string name="tv_proxy_all_settings">所有代理设置…</string>
     <string name="tv_focus_switch">无需按 OK 切换页面</string>
     <string name="tv_focus_switch_summary">标签和侧边菜单获得焦点后立即显示对应页面</string>
-    <string name="tv_update_title_version">XtraPlus %1$s 可用</string>
+    <string name="tv_update_title_version">XtraDual %1$s 可用</string>
     <string name="tv_update_now">更新</string>
     <string name="tv_update_ignore">忽略</string>
     <string name="tv_proxy_add">添加代理</string>
@@ -1200,7 +1200,7 @@
     <string name="tv_remote_action_pip_close">小窗口：关闭</string>
     <string name="tv_adblock_and_proxies_title">广告拦截与代理</string>
     <string name="tv_adblock_and_proxies_subtitle">内置广告拦截器或直播自定义 HLS / HTTP 代理</string>
-    <string name="tv_update_install_blocked">Android 阻止了安装。请在系统设置中允许 XtraPlus“安装未知应用”，或通过浏览器下载更新。</string>
+    <string name="tv_update_install_blocked">Android 阻止了安装。请在系统设置中允许 XtraDual“安装未知应用”，或通过浏览器下载更新。</string>
     <string name="tv_update_try_again">重试</string>
     <string name="tv_remote_action_pip_swap_default">小窗口：交换直播（默认）</string>
     <string name="tv_remote_action_show_controls">显示控制栏</string>

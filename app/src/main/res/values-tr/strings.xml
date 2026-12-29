@@ -825,7 +825,7 @@
     <string name="tv_pip_pos_c">Orta</string>
     <string name="tv_pip_pos_mr">Sağ orta</string>
     <string name="tv_pip_pos_bc">Alt orta</string>
-    <string name="tv_enable_unknown_sources">Bilinmeyen uygulamaları yükle bölümünden XtraPlus iznini açın, ardından güncellemeyi başlatmak için Geri tuşuna basın</string>
+    <string name="tv_enable_unknown_sources">Bilinmeyen uygulamaları yükle bölümünden XtraDual iznini açın, ardından güncellemeyi başlatmak için Geri tuşuna basın</string>
     <string name="tv_pip_size">Boyut</string>
     <string name="tv_pip_size_small">Küçük</string>
     <string name="tv_pip_size_medium">Orta</string>
@@ -870,7 +870,7 @@
     <string name="tv_proxy_all_settings">Tüm proxy ayarları…</string>
     <string name="tv_focus_switch">OK olmadan sayfa değiştir</string>
     <string name="tv_focus_switch_summary">Sekmeler ve yan menü odak alır almaz sayfalarını gösterir</string>
-    <string name="tv_update_title_version">XtraPlus %1$s mevcut</string>
+    <string name="tv_update_title_version">XtraDual %1$s mevcut</string>
     <string name="tv_update_now">Güncelle</string>
     <string name="tv_update_ignore">Yoksay</string>
     <string name="tv_proxy_add">Proxy ekle</string>
@@ -1201,7 +1201,7 @@
     <string name="tv_remote_action_pip_close">Küçük pencere: kapat</string>
     <string name="tv_adblock_and_proxies_title">Reklam engelleyici ve proxyler</string>
     <string name="tv_adblock_and_proxies_subtitle">Canlı yayınlar için yerleşik reklam engelleyiciler veya özel HLS / HTTP proxy\'ler</string>
-    <string name="tv_update_install_blocked">Android yüklemeyi engelledi. Sistem ayarlarından XtraPlus için \"Bilinmeyen uygulamaları yükle\" iznini verin veya güncellemeyi tarayıcıdan indirin.</string>
+    <string name="tv_update_install_blocked">Android yüklemeyi engelledi. Sistem ayarlarından XtraDual için \"Bilinmeyen uygulamaları yükle\" iznini verin veya güncellemeyi tarayıcıdan indirin.</string>
     <string name="tv_update_try_again">Tekrar dene</string>
     <string name="tv_remote_action_pip_swap_default">Küçük pencere: yayınları değiştir (varsayılan)</string>
     <string name="tv_remote_action_show_controls">Kontrolleri göster</string>

@@ -824,7 +824,7 @@
     <string name="tv_pip_pos_c">Al centro</string>
     <string name="tv_pip_pos_mr">Al centro a destra</string>
     <string name="tv_pip_pos_bc">In basso al centro</string>
-    <string name="tv_enable_unknown_sources">Autorizza XtraPlus in Installa app sconosciute, poi premi Indietro per avviare l\'aggiornamento</string>
+    <string name="tv_enable_unknown_sources">Autorizza XtraDual in Installa app sconosciute, poi premi Indietro per avviare l\'aggiornamento</string>
     <string name="tv_pip_size">Dimensione</string>
     <string name="tv_pip_size_small">Piccola</string>
     <string name="tv_pip_size_medium">Media</string>
@@ -869,7 +869,7 @@
     <string name="tv_proxy_all_settings">Tutte le impostazioni dei proxy…</string>
     <string name="tv_focus_switch">Cambia pagina senza OK</string>
     <string name="tv_focus_switch_summary">Le schede e il menu laterale mostrano la loro pagina appena hanno il focus</string>
-    <string name="tv_update_title_version">XtraPlus %1$s è disponibile</string>
+    <string name="tv_update_title_version">XtraDual %1$s è disponibile</string>
     <string name="tv_update_now">Aggiorna</string>
     <string name="tv_update_ignore">Ignora</string>
     <string name="tv_proxy_add">Aggiungi un proxy</string>
@@ -1200,7 +1200,7 @@
     <string name="tv_remote_action_pip_close">Finestra piccola: chiudi</string>
     <string name="tv_adblock_and_proxies_title">Blocco annunci e proxy</string>
     <string name="tv_adblock_and_proxies_subtitle">Adblock integrati o proxy HLS / HTTP personalizzati per le dirette</string>
-    <string name="tv_update_install_blocked">Android ha bloccato l\'installazione. Consenti \"Installa app sconosciute\" per XtraPlus nelle impostazioni di sistema oppure scarica l\'aggiornamento dal browser.</string>
+    <string name="tv_update_install_blocked">Android ha bloccato l\'installazione. Consenti \"Installa app sconosciute\" per XtraDual nelle impostazioni di sistema oppure scarica l\'aggiornamento dal browser.</string>
     <string name="tv_update_try_again">Riprova</string>
     <string name="tv_remote_action_pip_swap_default">Finestra piccola: scambia dirette (predefinito)</string>
     <string name="tv_remote_action_show_controls">Mostra controlli</string>

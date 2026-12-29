@@ -824,7 +824,7 @@
     <string name="tv_pip_pos_c">Mitte</string>
     <string name="tv_pip_pos_mr">Mitte rechts</string>
     <string name="tv_pip_pos_bc">Unten Mitte</string>
-    <string name="tv_enable_unknown_sources">Erlaube XtraPlus unter Unbekannte Apps installieren und drücke Zurück, um das Update zu starten</string>
+    <string name="tv_enable_unknown_sources">Erlaube XtraDual unter Unbekannte Apps installieren und drücke Zurück, um das Update zu starten</string>
     <string name="tv_pip_size">Größe</string>
     <string name="tv_pip_size_small">Klein</string>
     <string name="tv_pip_size_medium">Mittel</string>
@@ -869,7 +869,7 @@
     <string name="tv_proxy_all_settings">Alle Proxy-Einstellungen…</string>
     <string name="tv_focus_switch">Seite ohne OK wechseln</string>
     <string name="tv_focus_switch_summary">Tabs und Seitenmenü zeigen ihre Seite, sobald sie den Fokus haben</string>
-    <string name="tv_update_title_version">XtraPlus %1$s ist verfügbar</string>
+    <string name="tv_update_title_version">XtraDual %1$s ist verfügbar</string>
     <string name="tv_update_now">Aktualisieren</string>
     <string name="tv_update_ignore">Ignorieren</string>
     <string name="tv_proxy_add">Proxy hinzufügen</string>
@@ -1200,7 +1200,7 @@
     <string name="tv_remote_action_pip_close">Kleines Fenster: schließen</string>
     <string name="tv_adblock_and_proxies_title">Werbeblocker &amp; Proxys</string>
     <string name="tv_adblock_and_proxies_subtitle">Integrierte Werbeblocker oder benutzerdefinierte HLS-/HTTP-Proxys für Livestreams</string>
-    <string name="tv_update_install_blocked">Android hat die Installation blockiert. Erlaube „Unbekannte Apps installieren“ für XtraPlus in den Systemeinstellungen oder lade das Update im Browser herunter.</string>
+    <string name="tv_update_install_blocked">Android hat die Installation blockiert. Erlaube „Unbekannte Apps installieren“ für XtraDual in den Systemeinstellungen oder lade das Update im Browser herunter.</string>
     <string name="tv_update_try_again">Erneut versuchen</string>
     <string name="tv_remote_action_pip_swap_default">Kleines Fenster: Streams tauschen (Standard)</string>
     <string name="tv_remote_action_show_controls">Steuerung zeigen</string>

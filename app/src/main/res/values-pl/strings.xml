@@ -824,7 +824,7 @@
     <string name="tv_pip_pos_c">Na środku</string>
     <string name="tv_pip_pos_mr">Po prawej na środku</string>
     <string name="tv_pip_pos_bc">Na dole pośrodku</string>
-    <string name="tv_enable_unknown_sources">Zezwól XtraPlus w sekcji Instalowanie nieznanych aplikacji, a następnie naciśnij Wstecz, aby rozpocząć aktualizację</string>
+    <string name="tv_enable_unknown_sources">Zezwól XtraDual w sekcji Instalowanie nieznanych aplikacji, a następnie naciśnij Wstecz, aby rozpocząć aktualizację</string>
     <string name="tv_pip_size">Rozmiar</string>
     <string name="tv_pip_size_small">Małe</string>
     <string name="tv_pip_size_medium">Średnie</string>
@@ -869,7 +869,7 @@
     <string name="tv_proxy_all_settings">Wszystkie ustawienia proxy…</string>
     <string name="tv_focus_switch">Zmieniaj stronę bez OK</string>
     <string name="tv_focus_switch_summary">Karty i pozycje w menu bocznym otwierają swoją stronę od razu po uzyskaniu zaznaczenia</string>
-    <string name="tv_update_title_version">Dostępna jest wersja XtraPlus %1$s</string>
+    <string name="tv_update_title_version">Dostępna jest wersja XtraDual %1$s</string>
     <string name="tv_update_now">Aktualizuj</string>
     <string name="tv_update_ignore">Ignoruj</string>
     <string name="tv_proxy_add">Dodaj proxy</string>
@@ -1200,7 +1200,7 @@
     <string name="tv_remote_action_pip_close">Małe okno: zamknij</string>
     <string name="tv_adblock_and_proxies_title">Bloker reklam i serwery proxy</string>
     <string name="tv_adblock_and_proxies_subtitle">Wbudowane blokery reklam lub niestandardowe serwery proxy HLS / HTTP dla transmisji na żywo</string>
-    <string name="tv_update_install_blocked">Android zablokował instalację. Zezwól na „Instalowanie nieznanych aplikacji” dla XtraPlus w ustawieniach systemu lub pobierz aktualizację w przeglądarce.</string>
+    <string name="tv_update_install_blocked">Android zablokował instalację. Zezwól na „Instalowanie nieznanych aplikacji” dla XtraDual w ustawieniach systemu lub pobierz aktualizację w przeglądarce.</string>
     <string name="tv_update_try_again">Spróbuj ponownie</string>
     <string name="tv_remote_action_pip_swap_default">Małe okno: zamień transmisje (domyślne)</string>
     <string name="tv_remote_action_show_controls">Pokaż sterowanie</string>
