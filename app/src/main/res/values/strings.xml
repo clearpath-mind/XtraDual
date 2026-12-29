@@ -15,6 +15,8 @@
     <string name="kick_is_live">%1$s is live on Kick</string>
     <string name="accounts_platform_active">● Active platform</string>
     <string name="accounts_platform_switch">Tap to switch</string>
+    <string name="switch_to_kick">Switch to Kick</string>
+    <string name="switch_to_twitch">Switch to Twitch</string>
     <string name="kick_not_logged_in">Not logged in to Kick</string>
     <string name="kick_account">Kick account</string>
     <string name="kick_following_count">%1$d followed channels on this device</string>

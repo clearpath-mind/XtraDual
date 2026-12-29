@@ -1146,6 +1146,20 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** XtraDual: tapping the mobile logo toggles Twitch/Kick mode and restarts in the new mode. */
+    fun togglePlatformFromLogo() {
+        val current = com.github.andreyasadchy.xtra.kick.PlatformMode.fromPref(
+            prefs.getString(C.UI_PLATFORM_MODE, null)
+        )
+        val next = if (current == com.github.andreyasadchy.xtra.kick.PlatformMode.KICK) {
+            com.github.andreyasadchy.xtra.kick.PlatformMode.TWITCH
+        } else {
+            com.github.andreyasadchy.xtra.kick.PlatformMode.KICK
+        }
+        prefs.edit().putString(C.UI_PLATFORM_MODE, next.name.lowercase()).apply()
+        restartActivity()
+    }
+
     private fun restartActivity() {
         finish()
         startActivity(

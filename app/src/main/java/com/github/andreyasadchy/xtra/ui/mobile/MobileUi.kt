@@ -27,6 +27,7 @@ import com.github.andreyasadchy.xtra.model.ui.Clip
 import com.github.andreyasadchy.xtra.model.ui.Game
 import com.github.andreyasadchy.xtra.model.ui.Stream
 import com.github.andreyasadchy.xtra.model.ui.Video
+import com.github.andreyasadchy.xtra.kick.PlatformMode
 import com.github.andreyasadchy.xtra.ui.main.MainActivity
 import com.github.andreyasadchy.xtra.ui.tv.TvBlacklist
 import com.github.andreyasadchy.xtra.ui.tv.TvFavorites
@@ -34,6 +35,7 @@ import com.github.andreyasadchy.xtra.ui.tv.TvFollow
 import com.github.andreyasadchy.xtra.ui.tv.TvToast
 import com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync
 import com.github.andreyasadchy.xtra.ui.view.TvUi
+import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.prefs
 import com.github.andreyasadchy.xtra.util.tokenPrefs
 import com.google.android.material.appbar.MaterialToolbar
@@ -50,6 +52,21 @@ object MobileUi {
 
     private const val BRAND_TAG = "mobile_xtratv_brand_header"
 
+    private fun brandPlatformLabel(context: Context): String =
+        if (PlatformMode.fromPref(context.prefs().getString(C.UI_PLATFORM_MODE, null)) == PlatformMode.KICK) "Kick" else "Twitch"
+
+    private fun brandSubtitleText(context: Context, subtitle: String?): String =
+        listOfNotNull(brandPlatformLabel(context), subtitle?.takeIf { it.isNotBlank() }).joinToString(" · ")
+
+    private fun brandSwitchDescription(context: Context): String =
+        context.getString(
+            if (PlatformMode.fromPref(context.prefs().getString(C.UI_PLATFORM_MODE, null)) == PlatformMode.KICK) {
+                R.string.switch_to_twitch
+            } else {
+                R.string.switch_to_kick
+            }
+        )
+
     /**
      * Installs the official XtraTV app icon + "XtraTV" wordmark (and optional subtitle)
      * inside a mobile [MaterialToolbar]. Strictly no-op on Android TV.
@@ -62,13 +79,10 @@ object MobileUi {
         if (existing != null) {
             val subtitleView = existing.findViewWithTag<TextView>("mobile_brand_subtitle")
             if (subtitleView != null) {
-                if (!subtitle.isNullOrBlank()) {
-                    subtitleView.text = subtitle
-                    subtitleView.visibility = View.VISIBLE
-                } else {
-                    subtitleView.visibility = View.GONE
-                }
+                subtitleView.text = brandSubtitleText(context, subtitle)
+                subtitleView.visibility = View.VISIBLE
             }
+            existing.contentDescription = brandSwitchDescription(context)
             return
         }
 
@@ -97,6 +111,15 @@ object MobileUi {
             tag = BRAND_TAG
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            // XtraDual: tapping the logo switches Twitch <-> Kick (persisted + activity restart)
+            isClickable = true
+            isFocusable = true
+            contentDescription = brandSwitchDescription(context)
+            val rippleAttr = android.util.TypedValue()
+            if (context.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, rippleAttr, true)) {
+                foreground = context.getDrawable(rippleAttr.resourceId)
+            }
+            setOnClickListener { (context as? MainActivity)?.togglePlatformFromLogo() }
             layoutParams = androidx.appcompat.widget.Toolbar.LayoutParams(
                 androidx.appcompat.widget.Toolbar.LayoutParams.WRAP_CONTENT,
                 actionBarHeight,
@@ -138,13 +161,13 @@ object MobileUi {
 
         val subtitleView = TextView(context).apply {
             tag = "mobile_brand_subtitle"
-            text = subtitle.orEmpty()
+            text = brandSubtitleText(context, subtitle)
             textSize = 11.5f
             setTextColor(secondary)
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
             maxWidth = (170 * density).toInt()
-            visibility = if (subtitle.isNullOrBlank()) View.GONE else View.VISIBLE
+            visibility = View.VISIBLE
         }
         textColumn.addView(subtitleView)
 
