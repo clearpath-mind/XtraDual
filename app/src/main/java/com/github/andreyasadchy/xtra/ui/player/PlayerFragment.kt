@@ -3036,10 +3036,12 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                 savedChatDefaultBackground?.let { chatLayout.background = it }
                 updatePortraitFullscreenControlsPadding()
                 if (isPortrait) {
-                    playerLayout.isPortrait = true
+                    val chatVisible = isMaximized && isChatOpen &&
+                        !requireContext().prefs().getBoolean(C.CHAT_DISABLE, false)
+                    playerLayout.isPortrait = !isMaximized || chatVisible
                     chatLayout.isPortrait = true
                     aspectRatioFrameLayout.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                    chatLayout.visibility = if (isMaximized) View.VISIBLE else View.GONE
+                    chatLayout.visibility = if (chatVisible) View.VISIBLE else View.GONE
                     syncPortraitFullscreenButton(activeMode = false)
                     playerControls.toggleChat.visibility = View.GONE
                 }
@@ -3067,8 +3069,10 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     height = ViewGroup.LayoutParams.MATCH_PARENT
                     gravity = Gravity.BOTTOM
                 }
+                val portraitChatVisible = isMaximized && isChatOpen &&
+                    !requireContext().prefs().getBoolean(C.CHAT_DISABLE, false)
                 if (isMaximized) {
-                    chatLayout.visibility = View.VISIBLE
+                    chatLayout.visibility = if (portraitChatVisible) View.VISIBLE else View.GONE
                 } else {
                     chatLayout.visibility = View.GONE
                     val (minimizedScaleX, minimizedScaleY) = getScaleValues()
@@ -3090,7 +3094,9 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     }
                 }
                 aspectRatioFrameLayout.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                playerLayout.isPortrait = true
+                // 16:9 player height only when the split chat below it is actually shown;
+                // minimized keeps the 16:9 mini-player box
+                playerLayout.isPortrait = !isMaximized || portraitChatVisible
                 chatLayout.isPortrait = true
                 chatLayout.portraitOverlayFraction = 0f
                 chatLayout.updatePadding(top = 0)
@@ -3583,6 +3589,11 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
             (requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(chatLayout.windowToken, 0)
             chatLayout.clearFocus()
             chatLayout.visibility = View.GONE
+            if (isPortrait && !isPortraitFullscreen && isMaximized) {
+                // let the player fill the height instead of staying 16:9 with empty space below
+                playerLayout.isPortrait = false
+                playerLayout.requestLayout()
+            }
             chatFragment?.onChatHidden()
             if (isPortraitFullscreen) {
                 updatePortraitFullscreenControlsPadding()
@@ -3609,6 +3620,26 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                 chatFragment?.onChatShown()
                 updatePortraitFullscreenControlsPadding()
                 chatLayout.post { updatePortraitFullscreenControlsPadding() }
+                return
+            }
+            if (isPortrait && isMaximized) {
+                // split portrait: 16:9 player on top, chat below (the landscape params below would be wrong here)
+                if (!requireContext().prefs().getBoolean(C.CHAT_DISABLE, false)) {
+                    playerLayout.isPortrait = true
+                    playerLayout.updateLayoutParams<FrameLayout.LayoutParams> {
+                        width = ViewGroup.LayoutParams.MATCH_PARENT
+                        height = ViewGroup.LayoutParams.MATCH_PARENT
+                        marginEnd = 0
+                    }
+                    chatLayout.updateLayoutParams<FrameLayout.LayoutParams> {
+                        width = ViewGroup.LayoutParams.MATCH_PARENT
+                        height = ViewGroup.LayoutParams.MATCH_PARENT
+                        gravity = Gravity.BOTTOM
+                    }
+                    chatLayout.visibility = View.VISIBLE
+                    chatFragment?.onChatShown()
+                    playerLayout.requestLayout()
+                }
                 return
             }
             playerLayout.updateLayoutParams<FrameLayout.LayoutParams> {
@@ -11839,6 +11870,8 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                 }
                 if (isPortrait) {
                     chatLayout.visibility = View.GONE
+                    playerLayout.isPortrait = false
+                    playerLayout.requestLayout()
                 } else {
                     hideChatLayout()
                 }
@@ -11858,6 +11891,12 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                 if (isPortraitFullscreen && isMaximized && !isTv) {
                     val chatDisabled = requireContext().prefs().getBoolean(C.CHAT_DISABLE, false)
                     chatLayout.visibility = if (isChatOpen && !chatDisabled) View.VISIBLE else View.GONE
+                } else if (isPortrait && !isPortraitFullscreen && isMaximized && !isTv) {
+                    val chatVisible = isChatOpen && !requireContext().prefs().getBoolean(C.CHAT_DISABLE, false)
+                    chatLayout.visibility = if (chatVisible) View.VISIBLE else View.GONE
+                    playerLayout.isPortrait = chatVisible
+                    playerLayout.requestLayout()
+                    chatLayout.requestLayout()
                 }
                 syncStatsOverlayFromPrefs(resetHistory = false)
             }
