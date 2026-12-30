@@ -52,11 +52,16 @@ object MobileUi {
 
     private const val BRAND_TAG = "mobile_xtratv_brand_header"
 
-    private fun brandPlatformLabel(context: Context): String =
-        if (PlatformMode.fromPref(context.prefs().getString(C.UI_PLATFORM_MODE, null)) == PlatformMode.KICK) "Kick" else "Twitch"
-
-    private fun brandSubtitleText(context: Context, subtitle: String?): String =
-        listOfNotNull(brandPlatformLabel(context), subtitle?.takeIf { it.isNotBlank() }).joinToString(" · ")
+    private fun applyBrandPill(pill: TextView, context: Context) {
+        val kick = PlatformMode.fromPref(context.prefs().getString(C.UI_PLATFORM_MODE, null)) == PlatformMode.KICK
+        pill.text = if (kick) "Kick" else "Twitch"
+        pill.setTextColor(if (kick) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+        pill.background = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            cornerRadius = 10 * context.resources.displayMetrics.density
+            setColor(if (kick) 0xFF53FC18.toInt() else 0xFF9146FF.toInt())
+        }
+    }
 
     private fun brandSwitchDescription(context: Context): String =
         context.getString(
@@ -71,7 +76,7 @@ object MobileUi {
      * Installs the official XtraTV app icon + "XtraTV" wordmark (and optional subtitle)
      * inside a mobile [MaterialToolbar]. Strictly no-op on Android TV.
      */
-    fun applyBrandHeader(toolbar: MaterialToolbar, subtitle: String? = null) {
+    fun applyBrandHeader(toolbar: MaterialToolbar, activity: MainActivity, subtitle: String? = null) {
         val context = toolbar.context
         if (TvUi.isTv(context)) return
 
@@ -79,9 +84,10 @@ object MobileUi {
         if (existing != null) {
             val subtitleView = existing.findViewWithTag<TextView>("mobile_brand_subtitle")
             if (subtitleView != null) {
-                subtitleView.text = brandSubtitleText(context, subtitle)
-                subtitleView.visibility = View.VISIBLE
+                subtitleView.text = subtitle.orEmpty()
+                subtitleView.visibility = if (subtitle.isNullOrBlank()) View.GONE else View.VISIBLE
             }
+            existing.findViewWithTag<TextView>("mobile_brand_pill")?.let { applyBrandPill(it, context) }
             existing.contentDescription = brandSwitchDescription(context)
             return
         }
@@ -119,7 +125,7 @@ object MobileUi {
             if (context.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, rippleAttr, true)) {
                 foreground = context.getDrawable(rippleAttr.resourceId)
             }
-            setOnClickListener { (context as? MainActivity)?.togglePlatformFromLogo() }
+            setOnClickListener { activity.togglePlatformFromLogo() }
             layoutParams = androidx.appcompat.widget.Toolbar.LayoutParams(
                 androidx.appcompat.widget.Toolbar.LayoutParams.WRAP_CONTENT,
                 actionBarHeight,
@@ -159,17 +165,37 @@ object MobileUi {
         }
         textColumn.addView(brandTitle)
 
+        val pillView = TextView(context).apply {
+            tag = "mobile_brand_pill"
+            textSize = 10f
+            includeFontPadding = false
+            setTypeface(null, Typeface.BOLD)
+            setPadding((8 * density).toInt(), (2 * density).toInt(), (8 * density).toInt(), (2 * density).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { marginEnd = (6 * density).toInt() }
+        }
+        applyBrandPill(pillView, context)
+
         val subtitleView = TextView(context).apply {
             tag = "mobile_brand_subtitle"
-            text = brandSubtitleText(context, subtitle)
+            text = subtitle.orEmpty()
             textSize = 11.5f
             setTextColor(secondary)
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
-            maxWidth = (170 * density).toInt()
-            visibility = View.VISIBLE
+            maxWidth = (150 * density).toInt()
+            visibility = if (subtitle.isNullOrBlank()) View.GONE else View.VISIBLE
         }
-        textColumn.addView(subtitleView)
+
+        val subtitleRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        subtitleRow.addView(pillView)
+        subtitleRow.addView(subtitleView)
+        textColumn.addView(subtitleRow)
 
         container.addView(iconView)
         container.addView(textColumn)
@@ -193,7 +219,7 @@ object MobileUi {
     ) {
         if (TvUi.isTv(activity)) return
         if (brandSubtitle != null) {
-            applyBrandHeader(toolbar, brandSubtitle)
+            applyBrandHeader(toolbar, activity, brandSubtitle)
         }
 
         toolbar.menu.findItem(R.id.settings)?.let { item ->

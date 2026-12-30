@@ -1137,7 +1137,13 @@ class MainActivity : AppCompatActivity() {
             com.github.andreyasadchy.xtra.kick.PlatformMode.KICK
         }
         prefs.edit().putString(C.UI_PLATFORM_MODE, next.name.lowercase()).apply()
-        restartActivity()
+        // singleTask would otherwise hand onNewIntent to the finishing instance instead of recreating it
+        startActivity(
+            Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION
+            }
+        )
+        finish()
     }
 
     private fun restartActivity() {

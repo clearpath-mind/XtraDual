@@ -2,8 +2,8 @@ package com.github.andreyasadchy.xtra.kick
 
 /**
  * Whole-app platform mode (mobile): Twitch (existing XtraPlus UI) or Kick
- * (Kick home graph). Persisted in prefs under C.UI_PLATFORM_MODE and switched
- * from the Accounts sheet; default is Twitch on first run / unknown values.
+ * (Kick home graph). Session-only: XtraApp resets C.UI_PLATFORM_MODE to Twitch
+ * at process start, and the toolbar logo tap toggles it for the current session.
  */
 enum class PlatformMode {
     TWITCH,

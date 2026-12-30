@@ -52,6 +52,8 @@ class XtraApp : Application(), SingletonImageLoader.Factory {
         com.github.andreyasadchy.xtra.ui.tv.TvBlacklist.load(this)
         com.github.andreyasadchy.xtra.ui.tv.TvExperimentalAdblock.normalizePrefs(this)
         com.github.andreyasadchy.xtra.ui.main.MainViewModel.normalizeUpdatePrefs(this)
+        // XtraDual: platform choice is session-only; a cold start always lands on Twitch
+        prefs().edit().putString(C.UI_PLATFORM_MODE, com.github.andreyasadchy.xtra.kick.PlatformMode.TWITCH.name.lowercase()).apply()
         com.github.andreyasadchy.xtra.ui.main.MainViewModel.ensureGuestOnly(this)
         if (com.github.andreyasadchy.xtra.ui.view.TvUi.isTv(this)) {
             com.github.andreyasadchy.xtra.ui.tv.TvLauncherSyncWorker.schedule(this)
