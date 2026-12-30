@@ -79,6 +79,17 @@
             android:paddingHorizontal="8dp"
             android:visibility="gone" />
 
+        <TextView
+            android:id="@+id/chatReadonlyHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:padding="6dp"
+            android:text="@string/chat_readonly_guest"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="?attr/colorControlNormal"
+            android:visibility="gone" />
+
         <LinearLayout
             android:id="@+id/messageView"
             android:layout_width="match_parent"

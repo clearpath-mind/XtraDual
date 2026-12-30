@@ -758,7 +758,7 @@ class SettingsActivity : AppCompatActivity() {
                     "adblock_settings", "mobile_show_adblock_badge", "player_use_custom_proxy",
                     "custom_proxy_settings", "player_use_stream_proxy", "stream_proxy_settings",
                     "mobile_live_dvr", "tv_vod_audio_recovery", "tv_sync_vod_history", "tv_clips_autoplay",
-                    "api_token_settings", "tv_favorites", "tv_blacklist",
+                    "tv_favorites", "tv_blacklist",
                 ).forEach { preferenceScreen.removePreferenceByKeyRecursive(it) }
                 preferenceScreen.removeEmptyCategories()
 
@@ -995,11 +995,6 @@ class SettingsActivity : AppCompatActivity() {
             findPreference<Preference>("playback_settings")?.setOnPreferenceClickListener {
                 requireActivity().findViewById<AppBarLayout>(R.id.appBar)?.setExpanded(true)
                 findNavController().navigate(SettingsNavGraphDirections.actionGlobalPlaybackSettingsFragment())
-                true
-            }
-            findPreference<Preference>("api_token_settings")?.setOnPreferenceClickListener {
-                requireActivity().findViewById<AppBarLayout>(R.id.appBar)?.setExpanded(true)
-                findNavController().navigate(SettingsNavGraphDirections.actionGlobalApiTokenSettingsFragment())
                 true
             }
             val httpEngine = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S) >= 7
@@ -2931,91 +2926,6 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    class ApiTokenSettingsFragment : MaterialPreferenceFragment() {
-        override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-            setPreferencesFromResource(R.xml.api_token_preferences, rootKey)
-            findPreference<EditTextPreference>("user_id")?.apply {
-                isPersistent = false
-                text = requireContext().tokenPrefs().getString(C.USER_ID, null)
-                setOnPreferenceChangeListener { _, newValue ->
-                    requireContext().tokenPrefs().edit {
-                        putString(C.USER_ID, newValue.toString())
-                    }
-                    true
-                }
-            }
-            findPreference<EditTextPreference>("username")?.apply {
-                isPersistent = false
-                text = requireContext().tokenPrefs().getString(C.USERNAME, null)
-                setOnPreferenceChangeListener { _, newValue ->
-                    requireContext().tokenPrefs().edit {
-                        putString(C.USERNAME, newValue.toString())
-                    }
-                    true
-                }
-            }
-            findPreference<EditTextPreference>("token")?.apply {
-                isPersistent = false
-                text = requireContext().tokenPrefs().getString(C.TOKEN, null)
-                setOnPreferenceChangeListener { _, newValue ->
-                    requireContext().tokenPrefs().edit {
-                        putString(C.TOKEN, newValue.toString())
-                    }
-                    true
-                }
-            }
-            findPreference<EditTextPreference>("gql_token2")?.apply {
-                isPersistent = false
-                text = requireContext().tokenPrefs().getString(C.GQL_TOKEN2, null)
-                setOnPreferenceChangeListener { _, newValue ->
-                    requireContext().tokenPrefs().edit {
-                        putString(C.GQL_TOKEN2, newValue.toString())
-                    }
-                    true
-                }
-            }
-            findPreference<EditTextPreference>("gql_token_web")?.apply {
-                isPersistent = false
-                text = requireContext().tokenPrefs().getString(C.GQL_TOKEN_WEB, null)
-                setOnPreferenceChangeListener { _, newValue ->
-                    requireContext().tokenPrefs().edit {
-                        putString(C.GQL_TOKEN_WEB, newValue.toString())
-                    }
-                    true
-                }
-            }
-        }
-
-        override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-            super.onViewCreated(view, savedInstanceState)
-            ViewCompat.setOnApplyWindowInsetsListener(view) { _, windowInsets ->
-                val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-                listView.updatePadding(bottom = insets.bottom)
-                WindowInsetsCompat.CONSUMED
-            }
-            requireActivity().findViewById<AppBarLayout>(R.id.appBar)?.let { appBar ->
-                if (requireContext().prefs().getBoolean(C.UI_THEME_APPBAR_LIFT, true) && !TvUi.isTv(requireContext())) {
-                    listView.let {
-                        appBar.setLiftOnScrollTargetView(it)
-                        it.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-                            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                                super.onScrolled(recyclerView, dx, dy)
-                                appBar.isLifted = recyclerView.canScrollVertically(-1)
-                            }
-                        })
-                        it.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-                            appBar.isLifted = it.canScrollVertically(-1)
-                        }
-                    }
-                } else {
-                    appBar.setLiftable(false)
-                    appBar.background = null
-                }
-            }
-            (requireActivity() as? SettingsActivity)?.getSelectedSearchItem()?.let { scrollToPreference(it) }
-        }
-    }
-
     class DownloadSettingsFragment : MaterialPreferenceFragment() {
         private val viewModel: SettingsViewModel by activityViewModels { SettingsViewModelFactory }
 
@@ -3252,7 +3162,6 @@ class SettingsActivity : AppCompatActivity() {
                 val list = mutableListOf<SettingsSearchItem>()
                 val preferenceManager = PreferenceManager(requireContext())
                 listOf(
-                    Triple(R.xml.api_token_preferences, SettingsNavGraphDirections.actionGlobalApiTokenSettingsFragment(), getString(R.string.api_token_settings)),
                     Triple(R.xml.buffer_preferences, SettingsNavGraphDirections.actionGlobalBufferSettingsFragment(), getString(R.string.buffer_settings)),
                     Triple(R.xml.chat_preferences, SettingsNavGraphDirections.actionGlobalChatSettingsFragment(), getString(R.string.chat_settings)),
                     Triple(R.xml.debug_preferences, SettingsNavGraphDirections.actionGlobalDebugSettingsFragment(), getString(R.string.debug_settings)),

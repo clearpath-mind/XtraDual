@@ -50,8 +50,8 @@ android {
         applicationId = "com.github.clearpathmind.xtradual"
         minSdk = 24
         targetSdk = 37
-        versionCode = 19
-        versionName = "1.5.0-dual"
+        versionCode = 20
+        versionName = "1.6.0-dual"
         buildConfigField("String", "KICK_CLIENT_ID", kickClientId)
         buildConfigField("String", "KICK_OAUTH_BACKEND_BASE_URL", kickBackendUrl)
         buildConfigField("String", "KICK_OAUTH_BACKEND_HMAC_SECRET", kickBackendHmac)

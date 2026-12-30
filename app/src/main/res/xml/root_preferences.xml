@@ -152,13 +152,6 @@
             android:title="@string/tv_vod_audio_recovery"
             app:singleLineTitle="false" />
 
-        <SwitchPreferenceCompat
-            android:defaultValue="true"
-            android:key="tv_sync_vod_history"
-            android:summary="@string/tv_sync_vod_history_summary"
-            android:title="@string/tv_sync_vod_history"
-            app:iconSpaceReserved="false"
-            app:singleLineTitle="false" />
 
         <SwitchPreferenceCompat
             android:defaultValue="false"
@@ -256,11 +249,6 @@
             app:iconSpaceReserved="false"
             app:singleLineTitle="false" />
 
-        <Preference
-            android:icon="@drawable/tv_ic_key"
-            android:key="api_token_settings"
-            android:title="@string/api_token_settings"
-            app:singleLineTitle="false" />
 
         <ListPreference
             android:defaultValue="OkHttp"

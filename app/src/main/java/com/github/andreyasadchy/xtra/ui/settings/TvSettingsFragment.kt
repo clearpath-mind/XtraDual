@@ -2341,7 +2341,6 @@ class TvSettingsFragment : Fragment() {
             Triple(R.xml.tv_settings_updates, context.getString(R.string.update_settings), null),
             Triple(R.xml.update_preferences, context.getString(R.string.update_settings), SubScreen.Xml(R.xml.update_preferences, context.getString(R.string.update_settings))),
             Triple(R.xml.tv_settings_advanced, context.getString(R.string.tv_settings_section_advanced), null),
-            Triple(R.xml.api_token_preferences, context.getString(R.string.api_token_settings), SubScreen.Xml(R.xml.api_token_preferences, context.getString(R.string.api_token_settings))),
             Triple(R.xml.debug_preferences, context.getString(R.string.debug_settings), SubScreen.Xml(R.xml.debug_preferences, context.getString(R.string.debug_settings))),
             Triple(R.xml.tv_settings_about, context.getString(R.string.tv_settings_section_about), null),
         )
@@ -2965,7 +2964,6 @@ class TvSettingsFragment : Fragment() {
             "ui_settings" -> pushXmlSubScreen(R.xml.ui_preferences, context.getString(R.string.ui_settings), item.key)
             "adblock_settings" -> pushXmlSubScreen(R.xml.adblock_preferences, context.getString(R.string.adblock), item.key)
             "update_settings" -> pushXmlSubScreen(R.xml.update_preferences, context.getString(R.string.update_settings), item.key)
-            "api_token_settings" -> pushXmlSubScreen(R.xml.api_token_preferences, context.getString(R.string.api_token_settings), item.key)
             "debug_settings" -> pushXmlSubScreen(R.xml.debug_preferences, context.getString(R.string.debug_settings), item.key)
             "video_swap_settings" -> {
                 videoSwapViewModel.getVideoSwapItems(
@@ -3723,7 +3721,7 @@ class TvSettingsFragment : Fragment() {
             "tv_xtratv_sub_customization", "tv_xtratv_sub_home", "tv_xtratv_sub_remote", "tv_xtratv_sub_player", "tv_xtratv_sub_previews",
             "tv_xtratv_sub_languages", "player_settings", "playback_settings", "buffer_settings",
             "player_button_settings", "player_menu_settings", "ui_settings", "adblock_settings", "update_settings",
-            "api_token_settings", "debug_settings", "video_swap_settings", "stream_proxy_settings",
+            "debug_settings", "video_swap_settings", "stream_proxy_settings",
             "custom_proxy_settings", "tv_favorites", "tv_blacklist", C.TV_HOME_ROWS, C.TV_PLAYER_CLOCK, C.TV_WALLPAPER,
             C.TV_MULTISTREAM_QUALITY, C.TV_SWITCHER_ROWS, "tv_dpad_shortcuts", C.TV_CUSTOM_KEYS,
             "ui_navigation_tab_list_dialog", "ui_following_tabs_dialog", "ui_saved_tabs_dialog",
@@ -3785,7 +3783,6 @@ class TvSettingsFragment : Fragment() {
             R.xml.tv_settings_updates,
             R.xml.update_preferences,
             R.xml.tv_settings_advanced,
-            R.xml.api_token_preferences,
             R.xml.debug_preferences,
             R.xml.tv_settings_about,
         )

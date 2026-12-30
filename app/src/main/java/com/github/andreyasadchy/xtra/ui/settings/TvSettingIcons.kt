@@ -38,7 +38,6 @@ object TvSettingIcons {
         "player_use_video_swap" to R.drawable.tv_ic_swap,
         "player_hide_ads" to R.drawable.tv_ic_block,
         "network_library" to R.drawable.tv_ic_wifi,
-        "api_token_settings" to R.drawable.tv_ic_key,
         "debug_settings" to R.drawable.tv_ic_bug,
         "check_updates" to R.drawable.tv_ic_refresh,
         "update_settings" to R.drawable.tv_ic_cloud,

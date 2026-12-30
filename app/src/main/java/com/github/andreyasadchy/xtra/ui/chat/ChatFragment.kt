@@ -470,6 +470,7 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                         send.setOnClickListener { sendMessage() }
                         // XtraDual guest-only: chat is read-only, no message bar
                         messageView.visibility = View.GONE
+                        chatReadonlyHint.visibility = View.VISIBLE
                         viewPager.adapter = object : FragmentStateAdapter(this@ChatFragment) {
                             override fun getItemCount(): Int = 4
 
