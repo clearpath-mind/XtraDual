@@ -1,9 +1,10 @@
-# XtraDual 1.6.1-dual
+# XtraDual 1.6.2-dual
 
 XtraDual combines XtraPlus (Twitch, Android TV & Mobile) with native Kick support in one app.
 
 ### Fixes
-- Portrait (vertical) view: hiding/disabling chat no longer leaves the video stuck at the top with empty space below it. The player now fills the available height when chat is off (video letterboxed, controls at the real bottom), and returns to the 16:9-on-top + chat-below split when chat is shown. The portrait layout now also respects the “disable chat” setting consistently (it was previously ignored in split portrait).
+- Picture-in-picture from portrait view no longer shows black bars top and bottom with the video small in the center: the PiP window now follows the video's own aspect ratio (16:9 for normal streams) instead of the tall portrait-fullscreen shape.
+- Player info text hierarchy fixed: the stream title is now actually larger than the channel name (the auto-size caps were inverted — title was capped at 14sp while the channel could grow to 19sp), on mobile and TV alike.
 
 ### Install
 - **Direct APK**: download the APK below and install it over the previous version — your settings and local follows are kept.

@@ -10,13 +10,18 @@ import org.junit.Test
 class Release1418LogicTest {
 
     @Test
-    fun pipAspectRatio_returns9by16InPortraitFullscreen() {
-        assertEquals(9 to 16, PlayerFragment.resolvePipAspectRatioPair(isPortraitFullscreen = true))
-    }
-
-    @Test
-    fun pipAspectRatio_returns16by9WhenNotInPortraitFullscreen() {
-        assertEquals(16 to 9, PlayerFragment.resolvePipAspectRatioPair(isPortraitFullscreen = false))
+    fun pipAspectRatio_followsVideoDimensionsAndClampsToAndroidRange() {
+        // Standard landscape source -> 16:9 PiP window regardless of portrait UI state
+        assertEquals(16 to 9, PlayerFragment.resolvePipAspectRatioPair(1920, 1080))
+        assertEquals(16 to 9, PlayerFragment.resolvePipAspectRatioPair(1280, 720))
+        // Native portrait source keeps a portrait PiP window (within the supported range)
+        assertEquals(9 to 16, PlayerFragment.resolvePipAspectRatioPair(1080, 1920))
+        // Unknown dimensions fall back to 16:9
+        assertEquals(16 to 9, PlayerFragment.resolvePipAspectRatioPair(0, 0))
+        assertEquals(16 to 9, PlayerFragment.resolvePipAspectRatioPair(0, 1080))
+        // Extreme ratios clamp to Android's 2.39:1 bounds
+        assertEquals(239 to 100, PlayerFragment.resolvePipAspectRatioPair(3840, 1080))
+        assertEquals(100 to 239, PlayerFragment.resolvePipAspectRatioPair(1080, 3840))
     }
 
     @Test

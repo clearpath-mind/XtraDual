@@ -8339,7 +8339,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     }
                 }
             }
-            channel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f * scale)
+            channel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f * scale)
             channel.setPaddingRelative(channelPadH, 0, channelPadH, 0)
             channel.layoutParams?.let { lp ->
                 if (lp.height != chipH) {
@@ -8377,7 +8377,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                 }
             }
             category.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f * scale)
-            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f * scale)
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f * scale)
             (title.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
                 if (lp.topMargin != titleTopMargin) {
                     lp.topMargin = titleTopMargin
@@ -11629,7 +11629,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         if (autoEnter != null) {
             lastPipAutoEnter = autoEnter
         }
-        val (aspectW, aspectH) = resolvePipAspectRatioPair(isPortraitFullscreen && !isTv)
+        val (aspectW, aspectH) = resolvePipAspectRatioPair(lastVideoWidth, lastVideoHeight)
         return PictureInPictureParams.Builder().apply {
             setAspectRatio(Rational(aspectW, aspectH))
             if (isAdded && context != null) {
@@ -13128,12 +13128,25 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         }
 
         /**
-         * Resolves the Picture-in-Picture window aspect ratio pair (width, height):
-         * 9:16 when mobile vertical fullscreen portrait mode is active, otherwise standard 16:9.
-         * Both ratios sit within Android's supported PiP range (1:2.39 to 2.39:1).
+         * Resolves the Picture-in-Picture window aspect ratio pair (width, height) from the actual
+         * video dimensions, so the PiP window matches the video instead of the portrait UI (which
+         * produced a tall 9:16 window with black bars around a centered 16:9 video). Unknown sizes
+         * fall back to 16:9, and extreme ratios are clamped to Android's supported PiP range
+         * (1:2.39 to 2.39:1).
          */
-        fun resolvePipAspectRatioPair(isPortraitFullscreen: Boolean): Pair<Int, Int> {
-            return if (isPortraitFullscreen) 9 to 16 else 16 to 9
+        fun resolvePipAspectRatioPair(videoWidth: Int, videoHeight: Int): Pair<Int, Int> {
+            if (videoWidth <= 0 || videoHeight <= 0) return 16 to 9
+            if (videoWidth.toLong() * 100 > videoHeight.toLong() * 239) return 239 to 100
+            if (videoHeight.toLong() * 100 > videoWidth.toLong() * 239) return 100 to 239
+            var a = videoWidth
+            var b = videoHeight
+            while (b != 0) {
+                val t = a % b
+                a = b
+                b = t
+            }
+            val g = a.coerceAtLeast(1)
+            return (videoWidth / g) to (videoHeight / g)
         }
 
         /**
