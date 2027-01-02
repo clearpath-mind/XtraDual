@@ -291,41 +291,48 @@ class KickUser(
             ?: profilePicCamelCase?.takeIf { it.isNotBlank() }
 }
 
-/** One past-stream entry from GET kick.com/api/v2/channels/{slug}/videos (bare array). */
+/** Response envelope of GET web.kick.com/api/v1/channels/{numericId}/videos. */
 @Serializable
-class KickChannelVideoItem(
-    val id: Long? = null,
-    val slug: String? = null,
-    @SerialName("channel_id")
-    val channelId: Long? = null,
-    @SerialName("created_at")
-    val createdAt: String? = null,
-    @SerialName("session_title")
+class KickV1VideosResponse(
+    val data: List<KickV1VideoItem> = emptyList(),
+    val message: String? = null,
+)
+
+/**
+ * One VOD in the v1 channel videos list. Ids are the current video UUIDs
+ * (the retired v2 videos endpoint returned stale legacy ids for older VODs
+ * that no longer resolve), and duration is in seconds.
+ */
+@Serializable
+class KickV1VideoItem(
+    val id: String? = null,
     val title: String? = null,
-    @SerialName("is_live")
-    val isLive: Boolean? = null,
+    /** Duration in seconds (the retired v2 videos endpoint reported milliseconds). */
+    val duration: Long? = null,
     @SerialName("start_time")
     val startTime: String? = null,
-    /** Duration in milliseconds. */
-    val duration: Long? = null,
-    val language: String? = null,
     @SerialName("viewer_count")
     val viewerCount: Int? = null,
-    val views: Int? = null,
-    val thumbnail: KickThumbnail? = null,
-    val categories: List<KickCategory>? = null,
-    val video: KickVideoRef? = null,
+    @SerialName("is_live")
+    val isLive: Boolean? = null,
+    val status: String? = null,
+    val category: KickCategory? = null,
+    val thumbnail: KickV1Thumbnail? = null,
+    val channel: KickV1VideoChannel? = null,
 )
 
 @Serializable
-class KickVideoRef(
+class KickV1VideoChannel(
     val id: Long? = null,
-    val uuid: String? = null,
-    @SerialName("live_stream_id")
-    val liveStreamId: Long? = null,
-    @SerialName("created_at")
-    val createdAt: String? = null,
-    val views: Int? = null,
+    val slug: String? = null,
+    val username: String? = null,
+)
+
+@Serializable
+class KickV1Thumbnail(
+    val src: String? = null,
+    /** v1 sends camel-case "srcSet" (often empty); [src] is the usable URL. */
+    val srcSet: String? = null,
 )
 
 @Serializable

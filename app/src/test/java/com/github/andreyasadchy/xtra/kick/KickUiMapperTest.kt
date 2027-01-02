@@ -2,7 +2,7 @@ package com.github.andreyasadchy.xtra.kick
 
 import com.github.andreyasadchy.xtra.kick.model.KickBrowseLivestream
 import com.github.andreyasadchy.xtra.kick.model.KickChannelResponse
-import com.github.andreyasadchy.xtra.kick.model.KickChannelVideoItem
+import com.github.andreyasadchy.xtra.kick.model.KickV1VideoItem
 import com.github.andreyasadchy.xtra.kick.model.KickLivestream
 import com.github.andreyasadchy.xtra.kick.model.KickSubcategory
 import kotlinx.serialization.json.Json
@@ -112,37 +112,65 @@ class KickUiMapperTest {
     }
 
     @Test
-    fun `channel video maps space separated start time to ISO createdAt`() {
-        // Real shape of GET /api/v2/channels/{slug}/videos (space-separated UTC).
-        val item: KickChannelVideoItem = json.decodeFromString(
+    fun `v1 channel video maps seconds duration, ISO start time and per-video thumbnail`() {
+        // Real shape of GET web.kick.com/api/v1/channels/{id}/videos (trimmed).
+        val item: KickV1VideoItem = json.decodeFromString(
             """
             {
-              "id": 145195891,
-              "channel_id": 668,
-              "created_at": "2026-12-22 21:06:40",
-              "session_title": "LiveTitle",
-              "start_time": "2026-12-22 21:06:37",
-              "duration": 38490000,
-              "viewer_count": 16490,
-              "views": 139876,
-              "video": {"id": 140893395, "uuid": "01a29f93-db48-7a41-8128-3baedfebf436", "created_at": "2026-12-22T21:06:40.000000Z", "views": 139876}
+              "id": "01a2cd8e-d660-74e2-87f7-d42802bb2978",
+              "title": "LiveTitle",
+              "duration": 36448,
+              "start_time": "2026-12-31T19:23:40Z",
+              "viewer_count": 215913,
+              "status": "public",
+              "category": {"id": 34, "name": "Vibe Coding", "slug": "vibe-coding"},
+              "channel": {"id": 668, "slug": "xqc", "username": "xQc"},
+              "thumbnail": {"frame_ms": 18224000, "src": "https://web.kick.com/api/v1/videos/01a2cd8e-d660-74e2-87f7-d42802bb2978/thumbnails/18224000.jpeg?cwt=token", "srcSet": ""}
             }
             """.trimIndent()
         )
         val video = KickUiMapper.toVideo(item, slug = "xqc", channelName = "xQc", channelImageURL = null)
         assertEquals(PlatformMode.KICK, video.platform)
-        assertEquals("2026-12-22T21:06:37Z", video.createdAt)
-        assertEquals(38490, video.durationSeconds)
-        assertEquals(139876, video.viewCount)
+        assertEquals("01a2cd8e-d660-74e2-87f7-d42802bb2978", video.id)
+        assertEquals("668", video.channelId)
+        assertEquals("2026-12-31T19:23:40Z", video.createdAt)
+        assertEquals(36448, video.durationSeconds)
+        assertEquals(215913, video.viewCount)
+        assertEquals("34", video.gameId)
+        assertEquals("vibe-coding", video.gameSlug)
+        assertEquals("Vibe Coding", video.gameName)
+        assertEquals(
+            "https://web.kick.com/api/v1/videos/01a2cd8e-d660-74e2-87f7-d42802bb2978/thumbnail.jpeg",
+            video.thumbnail,
+        )
     }
 
     @Test
-    fun `channel video falls back to nested video created_at`() {
-        val item: KickChannelVideoItem = json.decodeFromString(
-            """{"id": 1, "session_title": "x", "video": {"created_at": "2026-12-22T21:06:40.000000Z"}}"""
+    fun `v1 videos from one channel get distinct per-video thumbnails`() {
+        // Regression: the retired v2 videos endpoint returned the same
+        // channel-level thumbnail URL for every VOD of a channel.
+        fun item(uuid: String): KickV1VideoItem = json.decodeFromString<KickV1VideoItem>(
+            """{"id": "$uuid", "title": "t", "thumbnail": {"src": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720"}}"""
         )
-        val video = KickUiMapper.toVideo(item, slug = "xqc", channelName = null, channelImageURL = null)
-        assertEquals("2026-12-22T21:06:40.000000Z", video.createdAt)
+        val first = KickUiMapper.toVideo(
+            item("01a2cd8e-d660-74e2-87f7-d42802bb2978"), slug = "xqc", channelName = null, channelImageURL = null,
+        )
+        val second = KickUiMapper.toVideo(
+            item("01a2c408-c5d8-7399-a5ae-94aa744f8f2f"), slug = "xqc", channelName = null, channelImageURL = null,
+        )
+        assertTrue(first.thumbnail != second.thumbnail)
+        assertEquals(
+            "https://web.kick.com/api/v1/videos/01a2c408-c5d8-7399-a5ae-94aa744f8f2f/thumbnail.jpeg",
+            second.thumbnail,
+        )
+        // Without a video id there is no per-video endpoint; keep the item thumbnail.
+        val noId = KickUiMapper.toVideo(
+            json.decodeFromString<KickV1VideoItem>(
+                """{"title": "t", "thumbnail": {"src": "https://example.invalid/thumb.jpg"}}"""
+            ),
+            slug = "xqc", channelName = null, channelImageURL = null,
+        )
+        assertEquals("https://example.invalid/thumb.jpg", noId.thumbnail)
     }
 
     @Test

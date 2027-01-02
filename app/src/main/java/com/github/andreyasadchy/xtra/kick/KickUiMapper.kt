@@ -2,7 +2,7 @@ package com.github.andreyasadchy.xtra.kick
 
 import com.github.andreyasadchy.xtra.kick.model.KickBrowseLivestream
 import com.github.andreyasadchy.xtra.kick.model.KickChannelResponse
-import com.github.andreyasadchy.xtra.kick.model.KickChannelVideoItem
+import com.github.andreyasadchy.xtra.kick.model.KickV1VideoItem
 import com.github.andreyasadchy.xtra.kick.model.KickLivestream
 import com.github.andreyasadchy.xtra.kick.model.KickSearchChannel
 import com.github.andreyasadchy.xtra.kick.model.KickSubcategory
@@ -68,30 +68,33 @@ object KickUiMapper {
         )
     }
 
-    /** Past-stream (VOD) row for the shared channel Videos screen. */
+    /** Past-stream (VOD) row for the shared channel Videos screen, from the v1 videos list. */
     fun toVideo(
-        item: KickChannelVideoItem,
+        item: KickV1VideoItem,
         slug: String,
         channelName: String?,
         channelImageURL: String?,
     ): Video {
-        val category = item.categories?.firstOrNull()
+        val uuid = item.id?.trim()?.takeIf { it.isNotBlank() }
+        val category = item.category
         return Video(
-            id = item.video?.uuid ?: item.id?.toString(),
-            channelId = item.channelId?.toString(),
+            id = uuid,
+            channelId = item.channel?.id?.toString(),
             channelLogin = slug,
-            channelName = channelName ?: slug,
+            channelName = channelName ?: item.channel?.username ?: slug,
             channelImageURL = channelImageURL,
             gameId = category?.id?.toString(),
             gameSlug = category?.slug,
             gameName = category?.name,
             title = item.title,
-            thumbnailURL = item.thumbnail?.imageUrl,
-            createdAt = normalizeKickDate(item.startTime)
-                ?: normalizeKickDate(item.createdAt)
-                ?: normalizeKickDate(item.video?.createdAt),
-            viewCount = item.views ?: item.viewerCount,
-            durationSeconds = item.duration?.div(1000)?.toInt(),
+            // Per-video thumbnail endpoint (same pattern as the VOD page's
+            // og:image). The retired v2 list reused one channel thumbnail
+            // for every VOD, so never fall back to a channel-level URL here.
+            thumbnailURL = uuid?.let { "https://web.kick.com/api/v1/videos/$it/thumbnail.jpeg" }
+                ?: item.thumbnail?.src?.takeIf { it.isNotBlank() },
+            createdAt = normalizeKickDate(item.startTime),
+            viewCount = item.viewerCount,
+            durationSeconds = item.duration?.toInt(),
             type = "archive",
             platform = PlatformMode.KICK,
         )

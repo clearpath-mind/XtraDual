@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import java.io.IOException
 
 /**
  * Kick live streams for the existing Popular/category Twitch screens.
@@ -190,8 +191,17 @@ class KickChannelVideosPagingSource(
 
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Video> {
         return try {
-            val items = api.getChannelVideos(slug)
-                .map { KickUiMapper.toVideo(it, slug, channelName, channelImageURL) }
+            val channel = api.getChannel(slug)
+            val numericId = channel.id ?: channel.userId
+                ?: throw IOException("Kick channel $slug has no numeric id")
+            val items = api.getChannelVideosV1(numericId)
+                .map {
+                    KickUiMapper.toVideo(
+                        it, slug,
+                        channelName ?: channel.user?.username,
+                        channelImageURL ?: channel.user?.profileImage,
+                    )
+                }
             LoadResult.Page(data = items, prevKey = null, nextKey = null)
         } catch (e: Exception) {
             LoadResult.Error(e)
@@ -219,8 +229,18 @@ class KickFollowedVideosPagingSource(
                 follows.map { follow ->
                     async(Dispatchers.IO) {
                         runCatching {
-                            api.getChannelVideos(follow.slug).map { item ->
-                                KickUiMapper.toVideo(item, follow.slug, follow.username, null)
+                            val channel = api.getChannel(follow.slug)
+                            val numericId = channel.id ?: channel.userId
+                            if (numericId == null) {
+                                emptyList()
+                            } else {
+                                api.getChannelVideosV1(numericId).map { item ->
+                                    KickUiMapper.toVideo(
+                                        item, follow.slug,
+                                        follow.username ?: channel.user?.username,
+                                        channel.user?.profileImage,
+                                    )
+                                }
                             }
                         }.getOrDefault(emptyList())
                     }

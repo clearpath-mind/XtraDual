@@ -532,14 +532,12 @@ class PlayerRepository(
     }
 
     suspend fun loadVideoPlaylistUrl(networkLibrary: String?, gqlHeaders: Map<String, String>, videoId: String?, supportedCodecs: String?, enableIntegrity: Boolean, kickChannelLogin: String? = null): Pair<String, List<String>> = withContext(Dispatchers.IO) {
-        // XtraDual: Kick VODs resolve their signed playlist from the channel's
-        // previous streams (matched by vod id / livestream id).
+        // XtraDual: Kick VODs resolve a fresh signed playlist from the stream
+        // playback endpoint by video uuid. (The channel response no longer
+        // carries previous streams to match against.) The signed URL is a
+        // credential: never log or persist it.
         if (!kickChannelLogin.isNullOrBlank()) {
-            val channel = KickWebsiteApi(okHttpClient.value, json).getChannel(kickChannelLogin)
-            val playbackUrl = channel.previousLivestreams.orEmpty()
-                .firstOrNull { it.vodId == videoId || it.id?.toString() == videoId }
-                ?.playbackUrl
-                ?: throw IOException("Kick VOD $videoId not found for channel $kickChannelLogin")
+            val playbackUrl = KickWebsiteApi(okHttpClient.value, json).getVodPlaybackUrl(videoId.orEmpty())
             return@withContext playbackUrl to emptyList()
         }
         // Omit X-Device-Id on VOD tokens (Desktop cd52fceb parity): Twitch Usher hashes device_id on

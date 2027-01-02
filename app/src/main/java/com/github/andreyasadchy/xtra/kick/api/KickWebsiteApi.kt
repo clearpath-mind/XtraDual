@@ -2,7 +2,8 @@ package com.github.andreyasadchy.xtra.kick.api
 
 import com.github.andreyasadchy.xtra.kick.model.KickBrowseResponse
 import com.github.andreyasadchy.xtra.kick.model.KickChannelLink
-import com.github.andreyasadchy.xtra.kick.model.KickChannelVideoItem
+import com.github.andreyasadchy.xtra.kick.model.KickV1VideoItem
+import com.github.andreyasadchy.xtra.kick.model.KickV1VideosResponse
 import com.github.andreyasadchy.xtra.kick.model.KickChannelResponse
 import com.github.andreyasadchy.xtra.kick.model.KickLivestreamsResponse
 import com.github.andreyasadchy.xtra.kick.model.KickMessagesData
@@ -52,10 +53,33 @@ class KickWebsiteApi(
         return json.decodeFromString(raw)
     }
 
-    /** Past streams (VODs) of a channel; bare JSON array, newest first. */
-    suspend fun getChannelVideos(slug: String): List<KickChannelVideoItem> {
-        val raw = getRaw("https://kick.com/api/v2/channels/${urlEncode(slug.trim())}/videos")
-        return json.decodeFromString(raw)
+    /**
+     * Past streams (VODs) of a channel by numeric channel id, newest first.
+     * The v1 list carries the current video ids and per-video thumbnails;
+     * the retired v2 endpoint returned one shared channel thumbnail for
+     * every VOD plus stale legacy ids for older streams.
+     */
+    suspend fun getChannelVideosV1(channelId: Long): List<KickV1VideoItem> {
+        val raw = getRaw("https://web.kick.com/api/v1/channels/$channelId/videos")
+        return json.decodeFromString<KickV1VideosResponse>(raw).data
+    }
+
+    /**
+     * Fresh signed HLS manifest for a VOD, resolved from its video uuid via
+     * the stream playback endpoint. The returned URL is a credential:
+     * never log, persist or share it.
+     */
+    suspend fun getVodPlaybackUrl(videoUuid: String): String {
+        val uuid = videoUuid.trim()
+        require(uuid.isNotBlank()) { "Kick VOD playback needs a video uuid" }
+        val body = buildJsonObject {
+            put("video_player", buildJsonObject { put("player", buildJsonObject {}) })
+            put("video_session", buildJsonObject {})
+            put("user_session", buildJsonObject { put("non_personalised_ads", true) })
+        }.toString()
+        val raw = postJson("https://web.kick.com/api/v1/stream/${urlEncode(uuid)}/playback", body)
+        return parseKickVodPlaybackUrl(json, raw)
+            ?: throw IOException("Kick VOD $uuid has no playback URL")
     }
 
     suspend fun getLivestreams(
@@ -206,3 +230,10 @@ class KickWebsiteApi(
             "Mozilla/5.0 (Android) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Mobile Safari/537.36"
     }
 }
+
+/** Extracts `playback_url.vod` (signed VOD manifest) from a stream playback response. */
+internal fun parseKickVodPlaybackUrl(json: Json, raw: String): String? = runCatching {
+    json.parseToJsonElement(raw).jsonObject["playback_url"]?.jsonObject
+        ?.get("vod")?.jsonPrimitive?.contentOrNull
+        ?.takeIf { it.isNotBlank() }
+}.getOrNull()
